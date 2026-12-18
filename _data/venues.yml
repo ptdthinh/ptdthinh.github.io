@@ -1,0 +1,23 @@
+"TMLR":
+  url: https://jmlr.org/tmlr/
+  color: "#2b6cb0"
+
+"CVPR":
+  url: https://cvpr.thecvf.com/
+  color: "#1f4e79"
+
+"WACV":
+  url: https://wacv.thecvf.com/
+  color: "#2e7d32"
+
+"NeurIPS":
+  url: https://neurips.cc/
+  color: "#6a1b9a"
+
+"SmartAgriTech":
+  url: https://www.sciencedirect.com/journal/smart-agricultural-technology
+  color: "#00796b"
+
+"AppSci":
+  url: https://www.mdpi.com/journal/applsci
+  color: "#795548"

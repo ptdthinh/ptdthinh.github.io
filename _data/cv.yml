@@ -1,0 +1,86 @@
+cv:
+  name: Thinh Phan
+  label: Ph.D. Candidate, Computer Engineering
+  email: phantrandacthinh2382@gmail.com
+  location: Fayetteville, AR, USA
+  summary: Ph.D. candidate (graduating June 2027) building AI perception for the physical world, with a focus on geometry-aware multi-camera 3D perception. Looking for perception engineer roles in multi-camera and multi-modal 3D perception.
+
+  social_networks:
+    - network: GitHub
+      username: thinhphanuark
+    - network: LinkedIn
+      username: thinh-phan-9b703a215
+
+  sections:
+    Experience:
+      - company: "AICV Lab, University of Arkansas (Advisor: Prof. Ngan Le)"
+        position: Graduate Research Assistant, Ph.D. Candidate
+        location: Fayetteville, AR
+        start_date: 2023-01
+        end_date: present
+        highlights:
+          - "**Multi-camera Poultry Behavior Monitoring:** Lead the development of a contact-free, vision-based system that runs continuously to monitor 400+ birds, using multi-camera tracking and RFID to extract behavioral statistics of every bird for pedigree selection at Aviagen. Built the full pipeline, from camera setup, calibration, and annotation tooling to multi-camera multi-object tracking (over 85% MOTA among visually identical birds) and behavior recognition (0.91 F1)."
+          - "**Multi-view Object Detection:** Proposed a new geometry-based framework and 3D object representation, modeling each object as a cylinder linked to every camera view, that supports joint 3D and 2D detection and generalization across scenes. Achieved SOTA detection and tracking on WildTrack and MultiViewX (up to 95.7 MODA and 92.1 MOTA), with strong generalization to unseen camera layouts and sim-to-real transfer."
+          - "**Vision-Language Models (VLMs):** Developed ZEETAD (WACV 2024), which adapts CLIP for zero-shot temporal action detection and outperforms prior methods on THUMOS14 and ActivityNet-1.3, and contributed to Z-GMOT, text-prompted multi-object tracking, and HENASY (NeurIPS 2024), an interpretable egocentric video-language model."
+
+      - company: Tricubic Korea
+        position: AI Engineer
+        location: South Korea
+        start_date: 2021-09
+        end_date: 2022-11
+        highlights:
+          - "**Frictionless Convenience Store (Amazon Go-style):** Contributed to a vision-based checkout-free store system that monitors every shopper and builds each person's virtual cart. Associated shoppers across cameras by fusing appearance cues from person re-identification (ReID) with 3D human pose estimation, enabling 3D multi-camera tracking. Developed hand-product interaction detection and product recognition to attribute each picked item to the right customer. Also calibrated the multi-camera system, including wide-angle lenses, and optimized real-time inference with TensorRT, NVIDIA Triton, and multi-process pipelines."
+          - "**Smart Vending Fridge:** Developed camera-based product tracking, classification, and out-of-distribution detection to recognize 100+ product classes and flag unknown items; deployed at multiple commercial locations."
+
+      - company: "Multimedia & Image Processing Lab, Chonnam National University (Advisor: Prof. Guee-Sang Lee)"
+        position: Graduate Research Assistant
+        location: South Korea
+        start_date: 2019-09
+        end_date: 2021-08
+        highlights:
+          - "**Continuous Gesture Recognition:** Co-developed a multi-modal framework that spots and classifies gestures in unsegmented videos by fusing RGB, depth, optical flow, and 3D hand pose, achieving SOTA results on ChaLearn LAP ConGD."
+          - "**Occlusion-robust Gesture Recognition:** Co-developed an RGB-only model fusing 3D skeletons and body-part segmentation to isolate the target person, outperforming prior RGB-only methods on four benchmarks."
+
+    Education:
+      - institution: University of Arkansas, USA
+        area: "Computer Engineering (Advisor: Ngan Le)"
+        studyType: Ph.D.
+        start_date: 2023-01
+        end_date: 2027-06
+        highlights:
+          - Expected graduation June 2027.
+
+      - institution: Chonnam National University, South Korea
+        area: "Computer Science (Advisor: Guee-Sang Lee)"
+        studyType: M.Sc.
+        start_date: 2019-09
+        end_date: 2021-08
+
+      - institution: HCM University of Technology, Vietnam
+        area: "Electrical Engineering (Advisor: Truong Quang Vinh)"
+        studyType: B.Eng.
+        start_date: 2014-09
+        end_date: 2018-09
+
+    Skills:
+      - name: Programming
+        icon: fa-solid fa-code
+        keywords: "Python, C++"
+      - name: Frameworks & Tools
+        icon: fa-solid fa-screwdriver-wrench
+        keywords: "PyTorch, OpenCV, ONNX, TensorRT, Docker, Git, Linux; IP Cameras, Depth Cameras, LiDAR, RFID"
+      - name: Research Areas
+        icon: fa-solid fa-eye
+        keywords: "3D Perception, Multi-view Geometry, Multi-camera Calibration, Multi-camera Multi-object Tracking, 2D/3D & BEV Object Detection, 2D/3D Pose Estimation, Multi-modal Fusion (RGB, Depth, Flow), Domain Generalization, Sim-to-Real Transfer, Action Recognition & Localization, Vision-Language Models (CLIP), Zero-shot Learning, System Design"
+
+    Awards:
+      - title: Earl H. Beling Doctoral Fellowship
+        date: 2024
+        awarder: Department of EECS, University of Arkansas
+      - title: W.R. Thomas Endowed Doctoral Fellowship
+        date: 2023
+        awarder: Department of EECS, University of Arkansas
+
+    Service:
+      - name: Reviewer
+        summary: "CVPR, ICLR, AAAI, ACCV"

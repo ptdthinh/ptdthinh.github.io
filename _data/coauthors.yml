@@ -1,0 +1,7 @@
+# Map co-author last names to their pages (optional). Example:
+# "le":
+#   - firstname: ["Ngan", "N."]
+#     url: https://scholar.google.com/citations?user=8ck0k_UAAAAJ
+"le":
+  - firstname: ["Ngan", "N."]
+    url: https://scholar.google.com/citations?user=8ck0k_UAAAAJ

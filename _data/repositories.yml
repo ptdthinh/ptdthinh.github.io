@@ -1,0 +1,9 @@
+github_users:
+  - thinhphanuark
+
+repo_description_lines_max: 2
+
+github_repos:
+  - UARK-AICV/MVDGC
+  - UARK-AICV/TrackGUI
+  # TBD: medical imaging paper code (link TBD)
