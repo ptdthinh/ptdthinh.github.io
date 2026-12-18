@@ -1,0 +1,195 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="X-UA-Compatible" content="IE=edge"> <title> Medical Imaging | Thinh Phan </title> <meta name="author" content="Thinh Phan"> <meta name="description" content="Skin lesion segmentation or ECG work (details TBD)."> <meta name="keywords" content="perception engineer, computer vision, multi-camera tracking, 3D perception, multi-view detection, sensor fusion"> <meta property="og:site_name" content="Thinh Phan"> <meta property="og:type" content="website"> <meta property="og:title" content="Thinh Phan | Medical Imaging"> <meta property="og:url" content="https://thinhphanuark.github.io/projects/10_medical_imaging/"> <meta property="og:description" content="Skin lesion segmentation or ECG work (details TBD)."> <meta property="og:locale" content="en"> <meta name="twitter:card" content="summary"> <meta name="twitter:title" content="Medical Imaging"> <meta name="twitter:description" content="Skin lesion segmentation or ECG work (details TBD)."> <script type="application/ld+json">
+    {
+        "author":
+        {
+            "@type": "Person",
+            "name": "Thinh Phan"
+        },
+        "url": "https://thinhphanuark.github.io/projects/10_medical_imaging/",
+        "@type": "WebSite",
+        "description": "Skin lesion segmentation or ECG work (details TBD).",
+        "headline": "Medical Imaging",
+        
+        "sameAs": ["https://scholar.google.com/citations?user=zsGhPHcAAAAJ","https://www.linkedin.com/in/thinh-phan-9b703a215","https://github.com/thinhphanuark",null],
+        
+        "name": "Thinh Phan",
+        "@context": "https://schema.org"
+    }
+  </script> <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;"> <style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style> <link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous"> <link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap"> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light"> <link rel="shortcut icon" href="/assets/img/favicon.png?v=82760b82ddc3423572e3d7830ecb8ffc"> <link rel="apple-touch-icon" href="/assets/img/favicon.png?v=82760b82ddc3423572e3d7830ecb8ffc"> <link rel="stylesheet" href="/assets/css/main.css?v=3116ba77db9ee1581d05bb3e86fbf7f1"> <link rel="canonical" href="https://thinhphanuark.github.io/projects/10_medical_imaging/"> <script src="/assets/js/theme.js?v=5286c3e4c334d0ecb8fc0c40ff4fa7ec"></script> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark"> <script>
+    initTheme();
+  </script> </head> <body class="fixed-top-nav "> <header> <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation"> <div class="container"> <a class="navbar-brand title font-weight-lighter" href="/"> <span class="font-weight-bold">Thinh</span> Phan </a> <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation"> <span class="sr-only">Toggle navigation</span> <span class="icon-bar top-bar"></span> <span class="icon-bar middle-bar"></span> <span class="icon-bar bottom-bar"></span> </button> <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav"> <ul class="navbar-nav navbar-menu-list flex-nowrap"> <li class="nav-item "> <a class="nav-link" href="/">about </a> </li> <li class="nav-item "> <a class="nav-link" href="/publications/">publications </a> </li> <li class="nav-item active"> <a class="nav-link" href="/projects/">projects <span class="sr-only">(current)</span> </a> </li> <li class="nav-item "> <a class="nav-link" href="/repositories/">repositories </a> </li> <li class="nav-item "> <a class="nav-link" href="/cv/">CV </a> </li> <li class="nav-item"> <button id="search-toggle" type="button" title="Search" aria-label="Open search"> <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span> </button> </li> <li class="toggle-container"> <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme"> <i class="fa-half-sun-moon" id="light-toggle-system"></i> <i class="fa-solid fa-moon" id="light-toggle-dark"></i> <i class="fa-solid fa-sun" id="light-toggle-light"></i> </button> </li> </ul> </div> </div> </nav> <progress id="progress" value="0"> <div class="progress-container"> <span class="progress-bar"></span> </div> </progress> </header> <div class="container mt-5" role="main"> <div class="post"> <header class="post-header"> <h1 class="post-title">Medical Imaging</h1> <p class="post-description">Skin lesion segmentation or ECG work (details TBD).</p> </header> <article> <p><strong>What it is.</strong> Skin lesion segmentation or ECG work (details TBD).</p> <p><strong>Key results.</strong> TBD</p> <p><strong>Links.</strong> Code public (link TBD)</p> </article> </div> </div> <footer class="fixed-bottom" role="contentinfo"> <div class="container mt-0"> © Copyright 2026 Thinh Phan. Powered by <a href="https://jekyllrb.com/" target="_blank" rel="external nofollow noopener">Jekyll</a> with <a href="https://github.com/alshedivat/al-folio" rel="external nofollow noopener" target="_blank">al-folio</a> theme. Hosted by <a href="https://pages.github.com/" target="_blank" rel="external nofollow noopener">GitHub Pages</a>. </div> </footer> <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script> <script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script> <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script> <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script> <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script> <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script> <script src="/assets/al_math/js/mathjax-setup.js"></script> <script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script> <script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script> <script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script> <script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script> <script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script> <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script> <script defer src="/assets/al_img_tools/js/zoom.js"></script> <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script> <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script> <script>
+    addBackToTop();
+  </script> <script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script> <ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys> <script src="/assets/al_search/js/search-setup.js"></script> <script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-publications",
+          title: "publications",
+          description: "All papers in reverse chronological order, with full author lists as published.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-projects",
+          title: "projects",
+          description: "Systems I built or contributed to, strongest first.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/projects/";
+          },
+        },{id: "nav-repositories",
+          title: "repositories",
+          description: "Public code from my research. More code is linked from each paper on the publications page.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/repositories/";
+          },
+        },{id: "nav-cv",
+          title: "CV",
+          description: "Download the one-page resume with the PDF button, or read the full CV below.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/cv/";
+          },
+        },{id: "news-date-tbd-ph-d-proposal-defense-completed",
+          title: '[Date TBD] Ph.D. proposal defense completed.',
+          description: "",
+          section: "News",},{id: "news-date-tbd-deepbroilertrack-was-published-in-smart-agricultural-technology-2026",
+          title: '[Date TBD] DeepBroilerTrack was published in Smart Agricultural Technology (2026).',
+          description: "",
+          section: "News",},{id: "news-date-tbd-semlt3d-was-accepted-to-cvpr-2026",
+          title: '[Date TBD] SemLT3D was accepted to CVPR 2026.',
+          description: "",
+          section: "News",},{id: "news-date-tbd-mvdgc-our-geometry-aware-multi-view-detection-framework-was-accepted-to-tmlr-2026-paper-code",
+          title: '[Date TBD] MVDGC, our geometry-aware multi-view detection framework, was accepted to TMLR 2026....',
+          description: "",
+          section: "News",},{id: "projects-medical-imaging",
+          title: 'Medical Imaging',
+          description: "Skin lesion segmentation or ECG work (details TBD).",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/10_medical_imaging/";
+            },},{id: "projects-multi-camera-poultry-behavior-monitoring",
+          title: 'Multi-camera Poultry Behavior Monitoring',
+          description: "Contact-free, vision-based system that monitors 400+ birds to support pedigree selection (BroilerTrack, DeepBroilerTrack).",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/1_poultry_monitoring/";
+            },},{id: "projects-mvdgc-geometry-aware-multi-view-detection",
+          title: 'MVDGC: Geometry-aware Multi-view Detection',
+          description: "Each object is modeled as a 3D cylinder linked to every camera view, for joint 3D and 2D detection (TMLR 2026).",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/2_mvdgc/";
+            },},{id: "projects-zeetad",
+          title: 'ZEETAD',
+          description: "One-stage model that adapts CLIP for zero-shot temporal action detection (WACV 2024).",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/3_zeetad/";
+            },},{id: "projects-henasy",
+          title: 'HENASY',
+          description: "Interpretable egocentric video-language model that assembles scene entities for visual grounding (NeurIPS 2024, co-author).",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/4_henasy/";
+            },},{id: "projects-z-gmot",
+          title: 'Z-GMOT',
+          description: "Text-prompted multi-object tracking of generic objects (contributor).",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/5_zgmot/";
+            },},{id: "projects-frictionless-convenience-store",
+          title: 'Frictionless Convenience Store',
+          description: "Vision-based checkout-free store system at Tricubic Korea (team system).",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/6_frictionless_store/";
+            },},{id: "projects-smart-vending-fridge",
+          title: 'Smart Vending Fridge',
+          description: "Camera-based product tracking, classification and out-of-distribution detection for 100+ product classes.",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/7_vending_fridge/";
+            },},{id: "projects-gesture-recognition",
+          title: 'Gesture Recognition',
+          description: "Continuous and occlusion-robust gesture recognition, from my Master&#39;s at Chonnam National University.",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/8_gesture_recognition/";
+            },},{id: "projects-trackme",
+          title: 'TrackMe',
+          description: "Open-source tracking annotation tool with continuous box interpolation and tracklet editing.",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/9_trackme/";
+            },},{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%70%68%61%6E%74%72%61%6E%64%61%63%74%68%69%6E%68%32%33%38%32@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=zsGhPHcAAAAJ", "_blank");
+        },
+      },{
+        id: 'social-linkedin',
+        title: 'LinkedIn',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://www.linkedin.com/in/thinh-phan-9b703a215", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/thinhphanuark", "_blank");
+        },
+      },{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/Thinh_Phan_CV.pdf", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script> <script src="/assets/al_search/js/shortcut-key.js"></script> </body> </html>
