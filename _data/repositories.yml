@@ -1,9 +1,10 @@
 github_users:
-  - thinhphanuark
+  - ptdthinh
 
 repo_description_lines_max: 2
 
 github_repos:
   - UARK-AICV/MVDGC
   - UARK-AICV/TrackGUI
-  # TBD: medical imaging paper code (link TBD)
+  - UARK-AICV/ECG_SSL_12Lead
+  - UARK-AICV/TSRNet

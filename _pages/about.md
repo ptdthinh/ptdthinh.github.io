@@ -2,22 +2,20 @@
 layout: about
 title: about
 permalink: /
-subtitle: I build AI perception that understands and analyzes the physical world, with a focus on geometry-aware multi-camera 3D perception.
+subtitle: >-
+  <span style="font-size: 1.1rem; font-weight: 500; font-style: italic;">“I build AI perception that monitors and analyzes the physical world at scale, with a focus on
+  <strong style="color: var(--global-theme-color);">multi-view geometry</strong>.”</span>
 
 profile:
   align: right
   image: prof_pic.jpg
   image_circular: false # crops the image to make it circular
-  more_info: >
-    <p>Ph.D. Candidate, Computer Engineering</p>
-    <p><a href="https://uark-aicv.github.io/">AICV Lab</a>, University of Arkansas</p>
-    <p>Fayetteville, AR, USA</p>
 
 selected_papers: true # includes a list of papers marked as "selected={true}"
 social: true # includes social icons at the bottom of the page
 
 announcements:
-  enabled: true # includes a list of news items
+  enabled: false # includes a list of news items
   scrollable: true # adds a vertical scroll bar if there are more than 3 news items
   limit: 5 # leave blank to include all the news in the `_news` folder
 
@@ -25,16 +23,25 @@ latest_posts:
   enabled: false
 ---
 
-I am a Ph.D. candidate in Computer Engineering at the University of Arkansas, advised by Prof. [Ngan Le](https://scholar.google.com/citations?user=8ck0k_UAAAAJ) in the [AICV Lab](https://uark-aicv.github.io/). My research advances AI perception that enables machines to understand and analyze the physical world, with a focus on geometry-aware multi-camera 3D perception.
+<style>
+  .post-header .post-title { text-align: center; }
+  h2 > a[href$="/publications/"] { text-transform: capitalize; }
+</style>
 
-My work has progressed from recognizing human gestures in video during my Master's at Chonnam National University, to multi-camera perception for a checkout-free store at Tricubic Korea, to geometry-aware deep learning in my Ph.D. I proposed a 3D cylinder representation for multi-view detection and tracking (TMLR 2026), and I lead the development of a contact-free system that monitors 400+ birds to support pedigree selection. I have also worked on vision-language models for zero-shot action detection and tracking.
+I am a PhD candidate in Computer Engineering at the University of Arkansas, advised by Prof. [Ngan Le](https://scholar.google.com/citations?user=8ck0k_UAAAAJ) in the [AICV Lab](https://uark-aicv.github.io/). My research focuses on multi-camera 3D monitoring of nearly identical objects, integrating multi-view geometry into deep learning models. I lead a project with Aviagen, building a full pipeline that supports pedigree selection. I also work on video understanding and human signal analysis, and apply computer vision to poultry and manufacturing.
 
-Next, I plan to extend multi-camera perception into multi-modal 3D systems that combine cameras with depth cameras, lidar and radar, focusing on long-term reliability and domain generalization. **I will graduate in June 2027 and am looking for perception engineer roles.**
+Before, I was an AI Engineer at Tricubic Korea, where I contributed to multi-camera perception for a checkout-free store and developed product recognition for a smart vending fridge. Before that, I earned my MSc in Computer Science at Chonnam National University under Prof. Guee-Sang Lee, where I co-developed methods for recognizing human gestures in video, and my BEng in Electrical Engineering at HCMC University of Technology, where I worked on embedded systems for emotion recognition.
 
-**Research interests**
+**I will graduate in 2027 and am looking for perception engineer roles.**
+
+<div style="clear: both;"></div>
+
+## Research Interests
+
+I am interested in building perception systems that generalize and scale, and that solve problems in real-world deployments rather than only on benchmarks. In particular, I want to integrate geometric knowledge and priors into multi-modal perception so that systems stay reliable across new environments, sensor setups and long-term operation.
 
 - 3D perception and multi-view geometry
-- Multi-camera detection and tracking
+- Multi-camera detection, tracking & monitoring
 - Multi-modal sensor fusion
 - Domain generalization and sim-to-real transfer
 - Vision-language models

@@ -21,3 +21,44 @@
 "AppSci":
   url: https://www.mdpi.com/journal/applsci
   color: "#795548"
+
+"Under Review":
+  color: "#6b7280"
+
+"ACCV":
+  url: https://accv2024.org/
+  color: "#b45309"
+
+"ACCV-W":
+  color: "#b45309"
+
+"NAACL":
+  url: https://2024.naacl.org/
+  color: "#c2185b"
+
+"ISBI":
+  url: https://biomedicalimaging.org/
+  color: "#0277bd"
+
+"BHI":
+  color: "#00838f"
+
+"ICCVW":
+  color: "#283593"
+
+"Sensors":
+  url: https://www.mdpi.com/journal/sensors
+  color: "#5d4037"
+
+"SMA":
+  color: "#455a64"
+
+"EndoCV":
+  color: "#0097a7"
+
+"ISCIT":
+  color: "#546e7a"
+
+"arXiv":
+  url: https://arxiv.org/
+  color: "#b31b1b"

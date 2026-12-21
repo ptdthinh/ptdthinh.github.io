@@ -1,24 +1,142 @@
 ---
 layout: page
 title: Multi-camera Poultry Behavior Monitoring
-description: Contact-free, vision-based system that monitors 400+ birds to support pedigree selection (BroilerTrack, DeepBroilerTrack).
+description: A contact-free, fully vision-based system that tracks every bird across many cameras to measure individual behavior, deployed to monitor 400+ birds.
+img: assets/img/projects/broilertrack_planner.png
 importance: 1
 related_publications: false
 ---
 
-<!-- TBD media: tracking video with IDs across views (under 10 MB), BEV view, behavior statistics chart, photo of the camera setup. -->
+<style>
+  .note-box { border-left: 4px solid var(--global-theme-color); background: var(--global-code-bg-color); padding: 0.8rem 1rem; border-radius: 0.25rem; margin-bottom: 1.5rem; font-size: 0.95rem; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem; margin: 1rem 0 0.5rem; }
+  .flow .step { border: 1px solid var(--global-divider-color); border-radius: 0.5rem; padding: 0.5rem 0.8rem; text-align: center; font-size: 0.9rem; min-width: 8.5rem; }
+  .flow .step b { display: block; font-size: 0.95rem; }
+  .flow .arrow { color: var(--global-theme-color); font-size: 1.2rem; }
+  .video-wrap { position: relative; width: 100%; padding-top: 56.25%; border-radius: 0.5rem; overflow: hidden; }
+  .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 576px) { .video-pair { grid-template-columns: 1fr; } }
+  .narrow-figure { max-width: 640px; margin: 0 auto; }
+  .pilot-table { width: 100%; font-size: 0.95rem; }
+  .pilot-table th, .pilot-table td { padding: 0.4rem 0.6rem; vertical-align: top; }
+</style>
 
-**What it is.** A contact-free, vision-based system that runs continuously to monitor 400+ birds, using multi-camera tracking and RFID to extract behavioral statistics of every bird for pedigree selection at Aviagen.
+<div class="note-box">
+  This is an ongoing industry collaboration. Due to confidentiality and biosecurity, method details and the real installation are not shown.
+  <a href="#preliminary-studies">BroilerTrack and DeepBroilerTrack</a> are our preliminary studies in preparation for the full setting.
+</div>
 
-**How it works.** I lead the development and built the full pipeline, from camera setup, calibration, and annotation tooling to multi-camera multi-object tracking (MOT) and behavior recognition.
+## Overview
 
-- **BroilerTrack** tracks birds by position on a unified plane instead of by appearance, since the birds look nearly identical.
-- **DeepBroilerTrack** fuses all camera views end to end in a bird's-eye view (BEV).
-- A new **Multi-View Broiler dataset** with 6 synchronized cameras (2 top-view, 4 side-view).
+A contact-free, fully vision-based system that runs continuously in a dense pen and follows every bird across many synchronized cameras. The tracks are turned into behavior statistics for each individual bird to support breeding decisions. In the real deployment, the system monitors 400+ birds.
 
-**Key results.**
+<div class="flow">
+  <div class="step"><b>Capture</b>synchronized multi-camera video</div>
+  <div class="arrow">&rarr;</div>
+  <div class="step"><b>Calibration</b>intrinsic &amp; extrinsic</div>
+  <div class="arrow">&rarr;</div>
+  <div class="step"><b>Detection &amp; tracking</b>one ID per bird across all views</div>
+  <div class="arrow">&rarr;</div>
+  <div class="step"><b>Behavior analysis</b>statistics per bird</div>
+</div>
 
-- Over 85% MOTA among visually identical birds.
-- 0.91 F1 in behavior recognition.
+## Camera setup: plan before building
 
-**Publications.** [BroilerTrack](https://www.sciencedirect.com/science/article/pii/S277237552500543X) (Smart Agricultural Technology, 2025) and [DeepBroilerTrack](https://www.sciencedirect.com/science/article/pii/S2772375526003837) (Smart Agricultural Technology, 2026).
+After obtaining each camera's intrinsic parameters, we simulate camera poses to plan coverage before the real installation. The simulator uses the calibrated lens model to show what each camera sees, how much of the floor is covered by several cameras at once, and where blind spots remain. The example below recreates the 6-camera pen from our <a href="#preliminary-studies">BroilerTrack</a> study.
+
+<div class="narrow-figure">
+{% include figure.liquid loading="eager" path="assets/img/projects/broilertrack_planner.png" title="Camera setup simulation" class="img-fluid rounded z-depth-1" zoomable=true %}
+</div>
+
+<p class="text-center">
+  <a class="btn btn-sm z-depth-0" role="button" href="{{ '/assets/html/broilertrack_planner.html' | relative_url }}" target="_blank" rel="noopener">Open the interactive simulation &#8599;</a>
+</p>
+
+<div class="caption">Best viewed on a desktop. Drag cameras in the plan, orbit the 3D view, and open any camera's simulated image.</div>
+
+## Intrinsic calibration
+
+Each camera is calibrated with an AprilTag board, moved through many poses automatically by a robot arm. The board's dense corner points give many more reference points than a chessboard, which matters for modeling the strong distortion of wide-angle lenses. Extrinsic calibration is done on site and is not shown.
+
+<div class="video-wrap z-depth-1">
+  <iframe src="https://www.youtube-nocookie.com/embed/kPvnCb0IEFI" title="Intrinsic camera calibration" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+</div>
+
+## Data and annotation
+
+Multi-camera tracking data needs a box and a consistent ID for every bird in every frame, which is far too slow to label by hand. I built **TrackMe** on top of the LabelMe image annotator, adding tracking capability and semi-automatic labeling.
+
+<div class="narrow-figure">
+{% include figure.liquid loading="lazy" path="assets/img/publication_preview/trackme.png" title="TrackMe annotation tool" class="img-fluid rounded z-depth-1" zoomable=true %}
+</div>
+
+<p class="text-center">
+  <a class="btn btn-sm z-depth-0" role="button" href="https://arxiv.org/abs/2410.15518">TrackMe paper</a>
+  <a class="btn btn-sm z-depth-0" role="button" href="https://github.com/UARK-AICV/TrackGUI">Code</a>
+</p>
+
+**Tracking capability**
+
+- **Object IDs.** Each box carries a track ID, saved with the annotation. Every ID gets its own color, and a panel lists the IDs in the current frame.
+- **Video navigation.** A navigation panel shows the current frame, the total frame count and the editing status, so long videos can be reviewed frame by frame.
+- **Edits across frame ranges.** Remove boxes, swap two IDs or swap labels over a whole range of frames at once, instead of fixing each frame separately.
+
+**Semi-automatic labeling**
+
+- **Box and ID interpolation.** Label a bird at two keyframes, and TrackMe fills in the boxes between them with Gaussian process regression. It is fast and needs no GPU.
+- **Automatic ID association.** A detector finds the boxes and a tracker links them over time, either from scratch or starting from the IDs in the current frame.
+- **Correct, then propagate.** After fixing an ID error, tracking restarts from the corrected frame and carries the fix forward, while earlier frames stay untouched.
+
+In our data pipeline, one portion of the video is labeled by hand, a detector trained on it predicts boxes for the rest, and annotators only correct them. Boxes are amodal: a partly hidden bird is still boxed in full.
+
+## Preliminary studies
+
+Both studies use our Multi-View Broiler dataset: 6 synchronized cameras (2 top-view, 4 side-view) around 4 ft &times; 6 ft pens, placed so every spot is seen by at least four cameras. BroilerTrack covers a 3-bird and a 10-bird pen; DeepBroilerTrack uses the 10-bird pen.
+
+<table class="pilot-table table table-sm">
+  <thead>
+    <tr><th></th><th>BroilerTrack (2025)</th><th>DeepBroilerTrack (2026)</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Idea</b></td>
+      <td>Track in each camera view, then group detections by position on a shared ground plane instead of by appearance, since the birds look nearly identical.</td>
+      <td>End-to-end: fuse all views into a shared bird's-eye view early, track there, and pass IDs back to every camera view.</td>
+    </tr>
+    <tr>
+      <td><b>Results</b></td>
+      <td>88.6 MOTA in the image views on the 10-bird pen.</td>
+      <td>97.3 MOTA in the image views and 98.0 on the ground plane, with 2.5 ID switches on average.</td>
+    </tr>
+    <tr>
+      <td><b>Scaling</b></td>
+      <td>&mdash;</td>
+      <td>26.2 FPS; fits up to 20 cameras on one 24 GB GPU.</td>
+    </tr>
+    <tr>
+      <td><b>Paper</b></td>
+      <td><a href="https://doi.org/10.1016/j.atech.2025.101312">Smart Agricultural Technology</a></td>
+      <td><a href="https://doi.org/10.1016/j.atech.2026.102163">Smart Agricultural Technology</a></td>
+    </tr>
+  </tbody>
+</table>
+
+These pilots established the capture, calibration and annotation pipeline used for the full setting.
+
+## Tracking results
+
+<div class="video-pair">
+  <div>
+  <div class="video-wrap z-depth-1">
+    <iframe src="https://www.youtube-nocookie.com/embed/LJKQBRO2w4Y" title="Poultry tracking on the BEV plane" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  </div>
+  <div class="caption">Tracking on the bird's-eye-view (BEV) ground plane.</div>
+  </div>
+  <div>
+  <div class="video-wrap z-depth-1">
+    <iframe src="https://www.youtube-nocookie.com/embed/mTPa60_nFMI" title="Poultry tracking in the camera views" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  </div>
+  <div class="caption">Tracking in the camera views, with the same ID for each bird in every view.</div>
+  </div>
+</div>

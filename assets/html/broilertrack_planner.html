@@ -1,0 +1,1790 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BroilerTrack Planner</title>
+<meta name="claude:search" content="Interactive planner for a six-camera broiler tracking pen: a 6 by 4 ft pen with two top cameras and four corner side cameras, a hanging pan feeder and a drinker line. Drag cameras and equipment on a top-down plan, see floor coverage against a four-camera target, simulated 1920 by 1080 camera views, a 3D view and a floor-marker grid for extrinsic calibration. A camera layout and coverage simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&amp;family=Barlow:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+[hidden]{display:none!important}
+body{margin:0}
+:root{
+  --bg:#E9EDEA; --panel:#F7F9F7; --plan:#FBFCFA; --ink:#17201C; --ink2:#4B5852; --muted:#76837D;
+  --rule:#CBD4CF; --rule2:#DFE5E1; --field:#FFFFFF;
+  --accent:#E0612C; --accent-ink:#FFFFFF; --equip:#7A5A34; --wood:#C8A46E;
+  --good:#1E7F4E; --warn:#B07800; --crit:#D23E3E;
+  --c1:#CDE2FB; --c2:#9EC5F4; --c3:#5598E7; --c4:#256ABF;
+  --c0-alpha:0.30;
+  --f-display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0F1412; --panel:#161C19; --plan:#121815; --ink:#E3E9E5; --ink2:#AAB6B0; --muted:#7D8A84;
+    --rule:#2D3632; --rule2:#222A26; --field:#1C2420;
+    --accent:#EE7440; --accent-ink:#140C08; --equip:#C99C63; --wood:#8A6E45;
+    --good:#4CC28A; --warn:#E0A92E; --crit:#E86868;
+    --c1:#173A63; --c2:#1C5CAB; --c3:#3987E5; --c4:#86B6EF;
+    --c0-alpha:0.34;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0F1412; --panel:#161C19; --plan:#121815; --ink:#E3E9E5; --ink2:#AAB6B0; --muted:#7D8A84;
+  --rule:#2D3632; --rule2:#222A26; --field:#1C2420;
+  --accent:#EE7440; --accent-ink:#140C08; --equip:#C99C63; --wood:#8A6E45;
+  --good:#4CC28A; --warn:#E0A92E; --crit:#E86868;
+  --c1:#173A63; --c2:#1C5CAB; --c3:#3987E5; --c4:#86B6EF;
+  --c0-alpha:0.34;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;display:flex;flex-direction:column;min-height:0}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:12px 16px;border-bottom:1px solid var(--rule);background:var(--panel)}
+.brand{display:flex;flex-direction:column;gap:1px}
+.brand h1{font-size:22px;font-weight:700;line-height:1.05}
+.brand .sub{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-left:auto}
+.stat{display:flex;flex-direction:column;gap:0;min-width:84px}
+.stat .k{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.stat .v{font-family:var(--f-mono);font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:2px;flex:none;background:var(--muted)}
+.dot.good{background:var(--good)} .dot.warn{background:var(--warn);transform:rotate(45deg)} .dot.crit{background:var(--crit);border-radius:50%}
+
+.app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;padding:12px 16px}
+.views{display:grid;grid-template-rows:minmax(0,1.2fr) minmax(0,1fr);gap:12px;min-height:0}
+.toprow{display:grid;grid-template-columns:minmax(0,0.6fr) minmax(0,1.4fr);gap:12px;min-height:0}
+#gridOverlay{z-index:2;cursor:default}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pane{display:flex;flex-direction:column;min-height:0;background:var(--plan);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.pane-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:8px 12px;border-bottom:1px solid var(--rule2)}
+.pane-head h2{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.hint{font-size:12px;color:var(--muted)}
+.pane-head .end{margin-left:auto;display:flex;align-items:center;gap:10px}
+.canvas-wrap{position:relative;flex:1;min-height:0}
+.canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#plan{cursor:crosshair}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:11px;color:var(--ink2);font-family:var(--f-mono)}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{width:12px;height:12px;border-radius:2px;border:1px solid var(--rule);display:inline-block}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;font-size:12px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:240px;z-index:3}
+.tip b{font-weight:600}
+.tip .m{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);padding:16px;text-align:center}
+
+.side{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+.panel > summary,.panel > .ph{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;list-style:none}
+.panel > .ph{cursor:default}
+.panel > summary::-webkit-details-marker{display:none}
+.panel > summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.panel[open] > summary::after{transform:rotate(45deg)}
+.panel h3{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.panel .ph .end{margin-left:auto;display:flex;gap:6px}
+.pb{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+
+.btn{border:1px solid var(--rule);background:var(--field);border-radius:4px;padding:5px 10px;cursor:pointer;font-weight:500;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--ink2)}
+.btn.primary{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn.primary:hover{opacity:.88}
+.btn.danger{color:var(--crit)}
+.btn.danger:hover{border-color:var(--crit)}
+.btn.armed{background:var(--crit);border-color:var(--crit);color:#fff}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn.ghost{background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+
+.camlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--rule2);border-radius:4px;max-height:210px;overflow-y:auto}
+.camlist li + li{border-top:1px solid var(--rule2)}
+.camlist button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;padding:5px 8px;cursor:pointer}
+.camlist button:hover{background:var(--rule2)}
+.camlist button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.camlist .id{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--ink);font-family:var(--f-mono);font-size:11px;font-weight:500}
+.camlist .sel .id{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.camlist .sel{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.camlist .pose{font-family:var(--f-mono);font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.camlist .area{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);font-size:13px;padding:8px}
+
+.editor{border-top:1px solid var(--rule2);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.namefield{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px}
+.namefield label{font-size:12px;font-weight:600;color:var(--ink2)}
+.namefield input{border:1px solid var(--rule);border-radius:4px;background:var(--field);padding:4px 8px;font-size:13px;min-width:0}
+.namefield input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.camlist .nm{display:block;font-family:var(--f-body);font-weight:600;font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editor .eh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.editor .eh strong{font-family:var(--f-display);font-size:16px;font-weight:600}
+.editor .eh span{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.field{display:grid;grid-template-columns:62px minmax(0,1fr) 92px;align-items:center;gap:8px}
+.field label{font-size:12px;font-weight:600;color:var(--ink2)}
+.field input[type=range]{width:100%;accent-color:var(--accent)}
+.num{display:flex;align-items:center;border:1px solid var(--rule);border-radius:4px;background:var(--field);padding-right:6px}
+.num input{width:100%;min-width:0;border:0;background:transparent;padding:3px 4px 3px 6px;font-family:var(--f-mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.num input:focus{outline:none}
+.num:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.num i{font-style:normal;font-size:11px;color:var(--muted);font-family:var(--f-mono)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.kv{display:flex;flex-direction:column;gap:3px}
+.kv > label,.kv > .lab{font-size:12px;font-weight:600;color:var(--ink2)}
+.kv select{border:1px solid var(--rule);border-radius:4px;background:var(--field);padding:4px 6px;font-size:13px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px}
+.check input{accent-color:var(--accent)}
+.note{font-size:12px;color:var(--ink2);background:color-mix(in srgb,var(--warn) 12%,transparent);border-left:3px solid var(--warn);padding:6px 8px;border-radius:2px}
+.derived{font-family:var(--f-mono);font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;line-height:1.6}
+.derived b{color:var(--ink);font-weight:500}
+.sect{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--rule2);padding-bottom:3px}
+textarea{width:100%;box-sizing:border-box;min-height:130px;resize:vertical;border:1px solid var(--rule);border-radius:4px;background:var(--field);font-family:var(--f-mono);font-size:11.5px;padding:6px}
+.msg{font-size:12px;color:var(--ink2);min-height:1em}
+.msg.err{color:var(--crit)}
+.keys{font-size:12px;color:var(--ink2);display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
+kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 4px;background:var(--field)}
+
+.tabs{display:flex;gap:2px;background:var(--rule2);border-radius:5px;padding:2px}
+.tab{all:unset;font-family:var(--f-display);font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:3px 10px;border-radius:4px;cursor:pointer;color:var(--ink2)}
+.tab[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.viewinfo{font-family:var(--f-mono);font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.camlist .id.obj{border-radius:4px}
+@media (max-width: 980px){
+  body{height:auto}
+  html,body{height:auto}
+  .app{grid-template-columns:1fr}
+  .views{grid-template-rows:auto auto}
+  .toprow{grid-template-columns:1fr}
+  .pane .canvas-wrap{flex:none;height:min(62vw,440px);min-height:280px}
+  .side{overflow:visible}
+  .stats{margin-left:0}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+
+</head><body><header class="top">
+  <div class="brand">
+    <h1>BroilerTrack Planner</h1>
+    <span class="sub" id="subline">6-camera broiler pen (Phan et al., 2025) · 1920 × 1080 · origin (0,0) bottom-left · feet</span>
+  </div>
+  <div class="stats" id="stats" aria-live="polite"></div>
+</header>
+
+<main class="app">
+  <section class="views">
+    <div class="toprow">
+    <div class="pane">
+      <div class="pane-head">
+        <h2>Plan</h2>
+        <span class="hint">Drag to move · double-click to add a camera</span>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="canvas-wrap" id="planWrap"><canvas id="plan" aria-label="Top-down plan of the pen with camera coverage"></canvas><div class="tip" id="tip" hidden=""></div></div>
+    </div>
+    <div class="pane">
+      <div class="pane-head">
+        <h2>All cameras</h2>
+        <span class="hint">6 slots in camera-list order · click a view to select its camera · double-click to open it below</span>
+        <div class="end viewinfo" id="gridInfo"></div>
+      </div>
+      <div class="canvas-wrap" id="gridWrap"><canvas id="gridOverlay" aria-label="Simulated views from all six cameras"></canvas></div>
+    </div>
+    </div>
+    <div class="pane">
+      <div class="pane-head">
+        <div class="tabs" role="tablist" aria-label="3D views">
+          <button class="tab" role="tab" id="tabOverview" aria-selected="true">3D</button>
+          <button class="tab" role="tab" id="tabView" aria-selected="false">Camera view</button>
+        </div>
+        <span class="hint" id="hint3d">Drag to orbit · right-drag or Shift-drag to pan · scroll to zoom · click a camera to select</span>
+        <div class="end"><span class="viewinfo" id="viewInfo" hidden=""></span><button class="btn sm ghost" id="resetView">Reset view</button></div>
+      </div>
+      <div class="canvas-wrap" id="threeWrap"></div>
+      <div class="canvas-wrap" id="viewWrap" hidden=""></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <div class="ph"><h3>Cameras</h3><span class="viewinfo" id="camCount"></span>
+        <div class="end">
+          <button class="btn sm primary" id="addCam">Add camera</button>
+          <button class="btn sm" id="tile">Paper layout</button>
+        </div>
+      </div>
+      <div class="pb">
+        <ol class="camlist" id="camlist"></ol>
+        <div class="editor" id="editor">
+          <div class="eh"><strong id="edTitle">Camera</strong><span id="edInfo"></span></div>
+          <div class="namefield"><label for="camName">Name</label><input type="text" id="camName" maxlength="40" autocomplete="off" spellcheck="false"></div>
+          <div class="namefield"><label for="camRole">View</label><select id="camRole" class="btn sm"><option value="top">Top view</option><option value="side">Side view</option></select></div>
+          <div id="edFields"></div>
+          <div class="row">
+            <button class="btn sm" id="nadir">Point straight down</button>
+            <button class="btn sm" id="wide">Widest zoom</button>
+            <button class="btn sm" id="dup">Duplicate</button>
+            <button class="btn sm danger" id="del">Remove camera</button>
+          </div>
+        </div>
+        <div class="empty" id="noSel" hidden="">Select a camera in the list or on the plan to change its pose.</div>
+      </div>
+    </section>
+
+    <details class="panel" open="">
+      <summary><h3>Lens</h3></summary>
+      <div class="pb">
+        <div class="grid2">
+          <div class="kv"><label for="lensF0">Wide focal length</label><span class="num"><input type="number" id="lensF0" min="1" max="50" step="0.1"><i>mm</i></span></div>
+          <div class="kv"><label for="lensF1">Full-zoom focal length</label><span class="num"><input type="number" id="lensF1" min="1" max="100" step="0.1"><i>mm</i></span></div>
+          <div class="kv"><label for="lensH">Horizontal FOV, wide</label><span class="num"><input type="number" id="lensH" min="20" max="170" step="1"><i>°</i></span></div>
+          <div class="kv"><label for="lensHt">Horizontal FOV, zoomed</label><span class="num"><input type="number" id="lensHt" min="1" max="170" step="1"><i>°</i></span></div>
+          <div class="kv"><label for="lensModel">Projection</label>
+            <select id="lensModel"><option value="calibrated">Calibrated lens</option><option value="equidistant">Wide-angle, barrel (f·θ)</option><option value="rectilinear">Rectilinear</option></select></div>
+          <div class="kv"><label for="lensV">Vertical FOV, wide</label><span class="num"><input type="number" id="lensV" min="10" max="170" step="0.5" placeholder="from diagonal"><i>°</i></span></div>
+          <div class="kv"><label for="lensVt">Vertical FOV, zoomed</label><span class="num"><input type="number" id="lensVt" min="1" max="170" step="0.5"><i>°</i></span></div>
+          <div class="kv"><label for="lensD">Diagonal FOV, wide</label><span class="num"><input type="number" id="lensD" min="20" max="179" step="1"><i>°</i></span></div>
+          <div class="kv"><label for="lensRange">Max useful range</label><span class="num"><input type="number" id="lensRange" min="5" max="200" step="1"><i>ft</i></span></div>
+        </div>
+        <div class="derived" id="lensDerived"></div>
+      </div>
+    </details>
+
+    <details class="panel" open="">
+      <summary><h3>Pen &amp; equipment</h3></summary>
+      <div class="pb">
+        <div class="note">The 10-broiler pen from the paper: 6 × 4 ft with a 1.5 ft fence. The feeder and drinker follow the earlier planners' design; drag them on the plan or set them here. Their sizes and heights are placeholders.</div>
+        <div class="sect">Pen</div>
+        <div class="grid2" id="penFields"></div>
+        <div class="derived" id="penDerived"></div>
+        <div class="sect">Feeder &amp; drinker</div>
+        <div class="grid2" id="equipFields"></div>
+        <div class="sect">What blocks the view</div>
+        <label class="check"><input type="checkbox" id="occFeeders"> Feeder pan and cone cast blind spots</label>
+        <label class="check"><input type="checkbox" id="occPipes"> Drinker pipe casts blind spots</label>
+        <div class="sect">Coverage measured at</div>
+        <div class="grid2">
+          <div class="kv"><label for="evalZ">Height above floor</label><span class="num"><input type="number" id="evalZ" min="0" max="3" step="0.25"><i>ft</i></span></div>
+          <div class="kv"><label for="res">Grid cell</label>
+            <select id="res"><option value="0.5">6 in</option><option value="0.25">3 in</option><option value="0.1">1.2 in</option></select></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="panel" open="">
+      <summary><h3>Objects on the floor</h3></summary>
+      <div class="pb">
+        <div class="row">
+          <select id="objType" aria-label="Object type" class="btn sm"></select>
+          <button class="btn sm primary" id="addObj">Add object</button>
+        </div>
+        <ol class="camlist" id="objlist"></ol>
+        <div class="editor" id="objEditor">
+          <div class="eh"><strong id="objTitle">Object</strong><span id="objInfo"></span></div>
+          <div class="grid2" id="objFields"></div>
+          <div class="row"><button class="btn sm" id="dupObj">Duplicate</button><button class="btn sm danger" id="delObj">Remove object</button></div>
+        </div>
+        <p class="hint" style="margin:0">Drag objects on the plan to move them. They appear in the 3D and camera views but don't change the coverage numbers.</p>
+      </div>
+    </details>
+
+    <details class="panel" open="">
+      <summary><h3>Calibration markers</h3></summary>
+      <div class="pb">
+        <label class="check"><input type="checkbox" id="frameShow"> Show the floor markers</label>
+        <label class="check"><input type="checkbox" id="frameEdge"> Include points on the fence line</label>
+        <p class="hint" style="margin:0">Coloured nails at the corners of a square floor grid, as in the paper (Fig. 2), measured from the origin corner. A camera can be calibrated with solvePnP when it sees enough of them, not all on one line.</p>
+        <div class="grid2" id="frameFields"></div>
+        <div class="derived" id="frameDerived"></div>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary><h3>Layout file</h3></summary>
+      <div class="pb">
+        <p class="hint" style="margin:0">Your changes are kept in this browser only. To share a layout, save an HTML copy with it built in: whoever opens that file sees your cameras, frame, objects and settings. The JSON below is the same layout as text.</p>
+        <textarea id="json" spellcheck="false" aria-label="Layout JSON"></textarea>
+        <div class="row">
+          <button class="btn sm" id="copyJson">Copy</button>
+          <button class="btn sm" id="loadJson">Load from text</button>
+          <button class="btn sm" id="dlJson" hidden="">Download .json</button>
+          <button class="btn sm primary" id="dlHtml">Save HTML with this layout</button>
+          <button class="btn sm" id="guideBtn">Installation text</button>
+          <button class="btn sm danger" id="resetAll">Restore defaults</button>
+        </div>
+        <div class="msg" id="jsonMsg"></div>
+        <textarea id="guideOut" spellcheck="false" readonly="" hidden="" aria-label="Installation text"></textarea>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary><h3>Keys</h3></summary>
+      <div class="pb keys">
+        <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></span><span>Move selected camera 0.5 ft (Shift: 0.1 ft)</span>
+        <span><kbd>[</kbd> <kbd>]</kbd></span><span>Pan −5° / +5°</span>
+        <span><kbd>-</kbd> <kbd>=</kbd></span><span>Tilt −5° / +5°</span>
+        <span><kbd>,</kbd> <kbd>.</kbd></span><span>Roll −5° / +5°</span>
+        <span><kbd>Del</kbd></span><span>Remove selected camera</span>
+        <span><kbd>N</kbd></span><span>Add a camera at the pen centre</span>
+      </div>
+    </details>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="application/json" id="embeddedLayout">{"stamp":"2026-12-20T17:12:28.341Z","state":{"pen":{"length":6,"width":4,"fence":1.5},"equip":{"feedX":3.51,"feedY":2.623,"panDia":1.0833333333333333,"panElev":0.25,"panHt":0.25,"coneHt":0.75,"drinkY":3.2,"drinkX0":0.25,"drinkX1":5.75,"elev":1,"nipples":8,"nippleSpacing":0.6666666666666666,"occFeeders":true,"occPipes":false},"lens":{"H":105,"D":123,"V":55,"f0":2.7,"Ht":31,"Vt":17,"f1":13.5,"model":"calibrated","range":40,"cal":1},"frame":{"show":true,"spacing":1,"edge":false,"headIn":0.75,"minMarkers":6},"evalZ":0,"res":0.1,"cams":[{"id":1,"x":3,"y":-0.2,"z":3,"pan":90,"tilt":36,"roll":0,"f":2.7,"name":"","role":"top"},{"id":2,"x":3,"y":4.2,"z":3,"pan":-90,"tilt":36,"roll":0,"f":2.7,"name":"","role":"top"},{"id":3,"x":6,"y":0,"z":2,"pan":136,"tilt":60,"roll":0,"f":2.7,"name":"","role":"side"},{"id":4,"x":0,"y":0,"z":2,"pan":34,"tilt":60,"roll":0,"f":2.7,"name":"","role":"side"},{"id":5,"x":0,"y":4,"z":2,"pan":-34,"tilt":59,"roll":11,"f":2.7,"name":"","role":"side"},{"id":6,"x":6,"y":4,"z":2,"pan":-146,"tilt":60,"roll":-10,"f":2.7,"name":"","role":"side"}],"nextId":7,"sel":3,"objects":[{"id":1,"type":"bird","x":1.79,"y":0.67,"rot":20,"l":0.8,"w":0.4,"h":0.5},{"id":2,"type":"bird","x":2.55,"y":2.68,"rot":-8,"l":0.8,"w":0.4,"h":0.5},{"id":3,"type":"bird","x":3.07,"y":1.77,"rot":62,"l":0.8,"w":0.4,"h":0.5},{"id":4,"type":"bird","x":4,"y":0.8,"rot":70,"l":0.8,"w":0.4,"h":0.5},{"id":5,"type":"bird","x":4.6,"y":2.6,"rot":-30,"l":0.8,"w":0.4,"h":0.5},{"id":6,"type":"bird","x":5.2,"y":1.5,"rot":120,"l":0.8,"w":0.4,"h":0.5},{"id":7,"type":"bird","x":1.1,"y":1.9,"rot":80,"l":0.8,"w":0.4,"h":0.5},{"id":8,"type":"bird","x":3.9,"y":3.5,"rot":10,"l":0.8,"w":0.4,"h":0.5},{"id":9,"type":"bird","x":1.47,"y":3.41,"rot":-150,"l":0.8,"w":0.4,"h":0.5},{"id":10,"type":"bird","x":5.08,"y":3.33,"rot":200,"l":0.8,"w":0.4,"h":0.5}],"objNext":11,"selObj":9}}</script>
+<script>
+(() => {
+'use strict';
+// the page as loaded, minus any layout already built in, so it can be saved again with a new one
+const PAGE_SRC = (() => {
+  const root = document.documentElement.cloneNode(true);
+  root.querySelectorAll('#embeddedLayout').forEach(n => n.remove());
+  return '<!doctype html>\n' + root.outerHTML;
+})();
+const $ = s => document.querySelector(s);
+const DEG = Math.PI / 180;
+const STORE = 'broilerTrackPlanner.v1';
+
+/* ------------------------------------------------------------------ state */
+const DEFAULTS = () => ({
+  pen:   { length: 6, width: 4, fence: 1.5 },
+  equip: { feedX: 3, feedY: 2, panDia: 13 / 12, panElev: 0.25, panHt: 0.25, coneHt: 0.75,
+           drinkY: 3.2, drinkX0: 0.25, drinkX1: 5.75, elev: 1, nipples: 8, nippleSpacing: 8 / 12, occFeeders: true, occPipes: false },
+  lens:  { H: 105, D: 123, V: 55, f0: 2.7, Ht: 31, Vt: 17, f1: 13.5, model: 'calibrated', range: 40, cal: 1 },
+  // extrinsic markers: coloured nails at the corners of a 1 ft floor grid
+  frame: { show: true, spacing: 1, edge: false, headIn: 0.75, minMarkers: 6 },
+  evalZ: 0, res: 0.1,
+  cams: [], nextId: 1, sel: null,
+  // example objects, so the camera view has something on the floor
+  // the 10-broiler pen: ten example birds (move or remove them)
+  objects: [
+    [1.0, 0.9, 20], [1.7, 2.9, -110], [2.2, 1.0, 160], [4.0, 0.8, 70], [4.6, 2.6, -30],
+    [5.2, 1.5, 120], [1.1, 1.9, 80], [3.9, 3.5, 10], [2.6, 3.4, -150], [5.0, 3.3, 200]
+  ].map(([x, y, rot], i) => ({ id: i + 1, type: 'bird', x, y, rot, l: 1.0, w: 0.55, h: 0.7 })),
+  objNext: 11, selObj: 1
+});
+
+const MAX_CAMS = 6;    // the paper's six cameras; the grid has six slots
+const TARGET = 4;      // the paper's goal: every spot seen by at least 4 cameras, one of them a top camera
+const OBJ_TYPES = {
+  bird:   { label: 'Broiler', l: 1.0, w: 0.55, h: 0.7 },
+  tray:   { label: 'Feed tray', l: 2, w: 1.3, h: 0.2 },
+  box:    { label: 'Box', l: 1.5, w: 1, h: 1 },
+  person: { label: 'Person', l: 1.5, w: 1, h: 5.75 } };
+const objLabel = o => `${OBJ_TYPES[o.type].label} ${o.id}`;
+function mergeState(base, src) {
+  const out = base;
+  for (const k of ['pen', 'equip', 'lens', 'frame']) if (src[k]) Object.assign(out[k], src[k]);
+  if (src.lens && src.lens.cal !== 1) { out.lens.model = 'calibrated'; out.lens.cal = 1; }  // layouts saved before the calibration
+  for (const k of ['evalZ', 'res', 'nextId', 'sel']) if (src[k] !== undefined) out[k] = src[k];
+  if (Array.isArray(src.cams)) out.cams = src.cams.map(c => ({
+    id: +c.id, x: +c.x, y: +c.y, z: +(c.z ?? c.height ?? 8),
+    pan: +(c.pan ?? 0), tilt: Math.max(-85, Math.min(85, +(c.tilt ?? 0))), roll: Math.max(-85, Math.min(85, +(c.roll ?? 0))), f: +(c.f ?? out.lens.f0), name: String(c.name ?? ''), role: c.role === 'top' ? 'top' : 'side' }));
+  out.cams = out.cams.slice(0, MAX_CAMS);
+  out.nextId = Math.max(out.nextId || 1, ...out.cams.map(c => c.id + 1), 1);
+  if (Array.isArray(src.objects)) out.objects = src.objects.filter(o => OBJ_TYPES[o.type]).map(o => ({
+    id: +o.id, type: o.type, x: +o.x, y: +o.y, rot: +(o.rot ?? 0), l: +o.l, w: +o.w, h: +o.h }));
+  if (src.selObj !== undefined) out.selObj = src.selObj;
+  out.objNext = Math.max(...out.objects.map(o => o.id + 1), 1);
+  if (!out.cams.some(c => c.id === out.sel)) out.sel = out.cams[0]?.id ?? null;
+  return out;
+}
+
+let S = null;
+/* A layout built into the file (by "Save HTML with this layout") is used the first time
+   that copy is opened in a browser; after that, changes saved in this browser take over. */
+const EMBED = (() => { try { const el = document.getElementById('embeddedLayout'); return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } })();
+if (EMBED && EMBED.state) {
+  let seen = null; try { seen = localStorage.getItem(STORE + '.embedded'); } catch (e) {}
+  if (seen !== EMBED.stamp) {
+    S = mergeState(DEFAULTS(), EMBED.state);
+    try { localStorage.setItem(STORE + '.embedded', EMBED.stamp); } catch (e) {}
+  }
+}
+if (!S) try { const raw = localStorage.getItem(STORE); if (raw) S = mergeState(DEFAULTS(), JSON.parse(raw)); } catch (e) { S = null; }
+
+const penL = () => S.pen.length;   // x: along the pen, front fence (x = 0) to back fence
+const penW = () => S.pen.width;    // y: across the pen
+const camName = c => c.name || `Camera ${c.id}`;
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const selCam = () => S.cams.find(c => c.id === S.sel) || null;
+
+/* ------------------------------------------------------------- geometry */
+function geom() {
+  const L = penL(), W = penW(), e = S.equip;
+  // drinker line along the pen (x) at y = drinkY, nipples centred on it
+  const x0 = Math.min(e.drinkX0, e.drinkX1), x1 = Math.max(e.drinkX0, e.drinkX1);
+  const span = (e.nipples - 1) * e.nippleSpacing, nx0 = (x0 + x1) / 2 - span / 2;
+  const pipes = [{ x0, x1, y: e.drinkY, line: 1 }];
+  const nipples = [];
+  for (let i = 0; i < e.nipples; i++) nipples.push({ x: nx0 + i * e.nippleSpacing, y: e.drinkY, z: e.elev - 0.08, line: 1, n: i + 1 });
+  // one hanging pan feeder: a round pan with a cone rising from its middle
+  const r = e.panDia / 2, x = e.feedX, y = e.feedY, z0 = e.panElev, z1 = z0 + e.panHt;
+  const f = { x, y, r, z0, z1, coneTop: z1 + e.coneHt, line: 1, k: 1, n: 1, x0: x - r, x1: x + r, y0: y - r, y1: y + r, z: z1, samples: [{ x, y, z: z1 }] };
+  // the pan counts as seen only if its rim all the way round and its middle are in view
+  for (let a = 0; a < 8; a++) f.samples.push({ x: x + Math.cos(a * Math.PI / 4) * r * 0.85, y: y + Math.sin(a * Math.PI / 4) * r * 0.85, z: z1 });
+  const feeders = [f], slots = [f], boxes = [];
+  if (e.occFeeders) {
+    boxes.push([x, y, r, z0, z1]);   // the pan
+    const cr = r * 0.8;              // the cone, as three stacked rings narrowing upward
+    for (let i = 0; i < 3; i++) boxes.push([x, y, cr * (5 - 2 * i) / 6, z1 + e.coneHt * i / 3, z1 + e.coneHt * (i + 1) / 3]);
+  }
+  if (e.occPipes) { const rr = 0.06; pipes.forEach(q => boxes.push([q.x0, q.y - rr, e.elev - rr, q.x1, q.y + rr, e.elev + rr])); }
+  return { L, W, span, nipples, pipes, feeders, slots, boxes, ...frameGeom() };
+}
+
+/* Extrinsic markers, as in the paper: coloured nails at the corners of a square floor grid
+   (1 ft by default), measured from the origin corner. Points on the fence line are optional. */
+function frameGeom() {
+  const f = S.frame, L = penL(), W = penW(), s = f.spacing, eps = 1e-6;
+  if (!f.show) return { boards: [], markers: [] };
+  const markers = [];
+  for (let j = 0; j <= Math.floor(W / s + eps); j++) for (let i = 0; i <= Math.floor(L / s + eps); i++) {
+    const x = i * s, y = j * s;
+    if (!f.edge && (x < eps || y < eps || x > L - eps || y > W - eps)) continue;
+    markers.push({ id: `(${+x.toFixed(2)}, ${+y.toFixed(2)})`, board: '', boards: [], x, y, z: 0.02, zTee: 0.02, gi: i, gj: j });
+  }
+  return { boards: [], markers };
+}
+
+/* Vertical FOV from H and D. For an f·θ (equidistant) lens the angles add like
+   lengths on the sensor; for a rectilinear lens their tangents do. */
+/* Median calibrated wide-angle lens curve, refit as a Kannala–Brandt fisheye model. */
+// the calibration was made at 3840 × 2160; the planner simulates the 1920 × 1080 recording, so f is halved
+const CAL = { f: 2475.288155 / 2, k: [-0.15435, 0.270476, -0.491048, 0.293342], W: 1920, Hpx: 1080, thMax: 65 * DEG };
+const kbR = t => { const t2 = t * t; return CAL.f * t * (1 + t2 * (CAL.k[0] + t2 * (CAL.k[1] + t2 * (CAL.k[2] + t2 * CAL.k[3])))); };
+function kbTheta(r) {
+  let t = r / CAL.f;
+  for (let i = 0; i < 12; i++) {
+    const t2 = t * t, d = CAL.f * (1 + t2 * (3 * CAL.k[0] + t2 * (5 * CAL.k[1] + t2 * (7 * CAL.k[2] + t2 * 9 * CAL.k[3]))));
+    t -= (kbR(t) - r) / d;
+  }
+  return t;
+}
+function lens() {
+  const { H, D, model, range } = S.lens;
+  if (model === 'calibrated') {
+    const hH = kbTheta(CAL.W / 2), hV = kbTheta(CAL.Hpx / 2), hD = kbTheta(Math.hypot(CAL.W, CAL.Hpx) / 2);
+    return { H: 2 * hH / DEG, D: 2 * hD / DEG, V: 2 * hV / DEG, model, range, hH, hV, tH: Math.tan(hH), tV: Math.tan(hV), cal: true };
+  }
+  let V;
+  if (S.lens.V > 0) V = S.lens.V;
+  else if (model === 'equidistant') V = Math.sqrt(Math.max(D * D - H * H, 1));
+  else {
+    const t = Math.tan(D / 2 * DEG) ** 2 - Math.tan(H / 2 * DEG) ** 2;
+    V = t > 0 ? 2 * Math.atan(Math.sqrt(t)) / DEG : 1;
+  }
+  return { H, D, V, model, range, hH: H / 2 * DEG, hV: V / 2 * DEG,
+           tH: Math.tan(H / 2 * DEG), tV: Math.tan(V / 2 * DEG) };
+}
+/* FOV at focal length f, between the spec's wide (f0) and full-zoom (f1) values.
+   Image size on the sensor goes as 1/f, so the image-plane half-width
+   (tan of the half-angle for rectilinear, the half-angle itself for f·θ) is
+   interpolated in 1/f. Exact at both listed ends. */
+function zoomed(Ln, f) {
+  const { f0, f1, Ht, Vt } = S.lens;
+  f = clamp(f || f0, f0, f1);
+  if (f === f0 || !(f1 > f0)) return Ln;
+  // the calibration only holds at f0; past it, narrow the calibrated FOV toward the spec's full-zoom FOV
+  if (Ln.model === 'calibrated') Ln = { ...Ln, model: 'equidistant', cal: false };
+  const s = (1 / f0 - 1 / f) / (1 / f0 - 1 / f1);
+  const eq = Ln.model === 'equidistant';
+  const fwd = a => eq ? a / 2 * DEG : Math.tan(a / 2 * DEG), inv = m => eq ? m : Math.atan(m);
+  const hH = inv(fwd(Ln.H) + (fwd(Ht) - fwd(Ln.H)) * s);
+  const hV = inv(fwd(Ln.V) + (fwd(Vt) - fwd(Ln.V)) * s);
+  return { ...Ln, H: 2 * hH / DEG, V: 2 * hV / DEG, hH, hV, tH: Math.tan(hH), tV: Math.tan(hV) };
+}
+
+/* Camera frame. R = image x (the H-FOV axis), U = image y, F = optical axis.
+   Pointing straight down, pan turns the camera about the vertical: the image y axis
+   points along (cos pan, sin pan). Then two tilts, both signed and 0 = straight down:
+   tilt turns about the image x axis, swinging the view toward image +y (negative: −y);
+   roll turns about the image y axis, swinging the view toward image +x (negative: −x). */
+function basis(c) {
+  const p = c.pan * DEG, t = c.tilt * DEG, r = (c.roll || 0) * DEG;
+  const d = [Math.cos(p), Math.sin(p)];
+  const R0 = [Math.sin(p), -Math.cos(p), 0];
+  const U = [d[0] * Math.cos(t), d[1] * Math.cos(t), Math.sin(t)];
+  const F0 = [d[0] * Math.sin(t), d[1] * Math.sin(t), -Math.cos(t)];
+  const cr = Math.cos(r), sr = Math.sin(r);
+  const F = [0, 1, 2].map(i => F0[i] * cr + R0[i] * sr);
+  const R = [0, 1, 2].map(i => R0[i] * cr - F0[i] * sr);
+  return { C: [c.x, c.y, c.z], R, U, F };
+}
+
+function sees(b, Ln, px, py, pz) {
+  const dx = px - b.C[0], dy = py - b.C[1], dz = pz - b.C[2];
+  const zc = dx * b.F[0] + dy * b.F[1] + dz * b.F[2];
+  if (zc <= 1e-6) return false;
+  if (dx * dx + dy * dy + dz * dz > Ln.range * Ln.range) return false;
+  const xc = dx * b.R[0] + dy * b.R[1] + dz * b.R[2];
+  const yc = dx * b.U[0] + dy * b.U[1] + dz * b.U[2];
+  if (Ln.model === 'calibrated') {
+    const r = Math.hypot(xc, yc);
+    if (r < 1e-9) return true;
+    const th = Math.atan2(r, zc);
+    if (th > CAL.thMax) return false;
+    const rp = kbR(th) / r;
+    return Math.abs(xc * rp) <= CAL.W / 2 && Math.abs(yc * rp) <= CAL.Hpx / 2;
+  }
+  if (Ln.model === 'equidistant') {
+    const r = Math.hypot(xc, yc);
+    if (r < 1e-9) return true;
+    const th = Math.atan2(r, zc);
+    return Math.abs(th * xc / r) <= Ln.hH && Math.abs(th * yc / r) <= Ln.hV;
+  }
+  return Math.abs(xc) <= zc * Ln.tH && Math.abs(yc) <= zc * Ln.tV;
+}
+
+/* Pixel offset from the image centre of a camera-frame direction, on a 1920 × 1080
+   image. Exact for the calibrated lens; the FOV models are scaled to the same frame. */
+function toPx(Ln, xc, yc, zc) {
+  const r = Math.hypot(xc, yc);
+  if (r < 1e-12) return [0, 0];
+  const th = Math.atan2(r, zc);
+  if (Ln.model === 'calibrated') { const k = kbR(th) / r; return [xc * k, yc * k]; }
+  if (Ln.model === 'equidistant') return [CAL.W / 2 * th * xc / r / Ln.hH, CAL.Hpx / 2 * th * yc / r / Ln.hV];
+  return [CAL.W / 2 * xc / zc / Ln.tH, CAL.Hpx / 2 * yc / zc / Ln.tV];
+}
+/* Image pixels per inch at a point on a horizontal surface: square root of the
+   image area covered by a 1 in × 1 in patch there. */
+function pxPerIn(b, px, py, pz) {
+  const pr = (x, y) => {
+    const dx = x - b.C[0], dy = y - b.C[1], dz = pz - b.C[2];
+    return toPx(b.Ln, dx * b.R[0] + dy * b.R[1] + dz * b.R[2], dx * b.U[0] + dy * b.U[1] + dz * b.U[2], dx * b.F[0] + dy * b.F[1] + dz * b.F[2]);
+  };
+  const e = 1 / 12, o = pr(px, py), a = pr(px + e, py), c = pr(px, py + e);
+  return Math.sqrt(Math.abs((a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0])));
+}
+
+/* Does the segment camera -> point pass through an equipment box first?
+   The last 0.1% of the segment is ignored so a point on a box's own surface
+   (a feeder slot) is not hidden by that box. */
+/* Does the segment C + t·d, t in [0, 1), pass through the vertical cylinder [cx, cy, r, z0, z1]? */
+function hitsCylinder(C, d, [cx, cy, r, z0, z1]) {
+  let t0 = 0, t1 = 1 - 1e-3;
+  if (Math.abs(d[2]) < 1e-12) { if (C[2] < z0 || C[2] > z1) return false; }
+  else { let ta = (z0 - C[2]) / d[2], tb = (z1 - C[2]) / d[2]; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return false; }
+  const ox = C[0] - cx, oy = C[1] - cy, a = d[0] * d[0] + d[1] * d[1], b = 2 * (ox * d[0] + oy * d[1]), c = ox * ox + oy * oy - r * r;
+  if (a < 1e-12) return c <= 0;
+  const disc = b * b - 4 * a * c; if (disc < 0) return false;
+  const q = Math.sqrt(disc), ta = (-b - q) / (2 * a), tb = (-b + q) / (2 * a);
+  return Math.max(t0, ta) <= Math.min(t1, tb);
+}
+function blocked(C, px, py, pz, boxes) {
+  const d = [px - C[0], py - C[1], pz - C[2]];
+  outer: for (const bx of boxes) {
+    if (bx.length === 5) { if (hitsCylinder(C, d, bx)) return true; continue; }
+    let t0 = 0, t1 = 1 - 1e-3;
+    for (let a = 0; a < 3; a++) {
+      const lo = bx[a], hi = bx[a + 3];
+      if (Math.abs(d[a]) < 1e-12) { if (C[a] < lo || C[a] > hi) continue outer; }
+      else {
+        let ta = (lo - C[a]) / d[a], tb = (hi - C[a]) / d[a];
+        if (ta > tb) { const q = ta; ta = tb; tb = q; }
+        if (ta > t0) t0 = ta;
+        if (tb < t1) t1 = tb;
+        if (t0 > t1) continue outer;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+/* Ray through image angles (u, v) hitting the measurement plane, or cut at max range. */
+function rayHit(b, Ln, u, v, z) {
+  let x, y, w;
+  if (Ln.model === 'calibrated') {
+    // (u, v) run over ±hH, ±hV: map them to pixel offsets on the image border
+    const qx = u / Ln.hH * CAL.W / 2, qy = v / Ln.hV * CAL.Hpx / 2, rp = Math.hypot(qx, qy);
+    const th = Math.min(kbTheta(rp), CAL.thMax), s = rp < 1e-9 ? 0 : Math.sin(th) / rp;
+    x = qx * s; y = qy * s; w = Math.cos(th);
+  } else if (Ln.model === 'equidistant') {
+    const th = Math.hypot(u, v), s = th < 1e-9 ? 1 : Math.sin(th) / th;
+    x = u * s; y = v * s; w = Math.cos(th);
+  } else {
+    x = Math.tan(u); y = Math.tan(v); w = 1;
+    const n = Math.hypot(x, y, w); x /= n; y /= n; w /= n;
+  }
+  const dir = [0, 1, 2].map(i => b.R[i] * x + b.U[i] * y + b.F[i] * w);
+  let s = Ln.range;
+  if (dir[2] < -1e-6) { const t = (z - b.C[2]) / dir[2]; if (t > 0 && t < s) s = t; }
+  return [b.C[0] + dir[0] * s, b.C[1] + dir[1] * s, b.C[2] + dir[2] * s];
+}
+
+const FP_N = 20;
+function footprint(b, Ln, z) {
+  const pts = [], { hH, hV } = Ln;
+  const edge = (u0, v0, u1, v1) => { for (let i = 0; i < FP_N; i++) { const s = i / FP_N; pts.push(rayHit(b, Ln, u0 + (u1 - u0) * s, v0 + (v1 - v0) * s, z)); } };
+  edge(-hH, -hV, hH, -hV); edge(hH, -hV, hH, hV); edge(hH, hV, -hH, hV); edge(-hH, hV, -hH, -hV);
+  return pts;  // corners at 0, N, 2N, 3N
+}
+
+/* Fewest nadir cameras whose floor rectangles cover the pen. Each camera sits
+   over the centre of an equal share, so spare footprint spills evenly past the
+   walls instead of piling up as overlap in the middle. */
+function inset(lo, hi, n) {
+  return Array.from({ length: n }, (_, i) => lo + (hi - lo) * (i + 0.5) / n);
+}
+/* The paper's six cameras (Fig. 2): two top cameras 3 ft up, just outside the
+   middle of each long fence; four side cameras on top of the corners, a little
+   above the fence. Every camera starts aimed at the middle of the pen. */
+function paperLayout() {
+  const L = penL(), W = penW(), cx = L / 2, cy = W / 2, out = 0.2, hTop = 3, hSide = S.pen.fence + 0.25;
+  const aim = (x, y, z) => ({ pan: Math.round(Math.atan2(cy - y, cx - x) / DEG), tilt: Math.round(Math.atan2(Math.hypot(cx - x, cy - y), z - S.evalZ) / DEG) });
+  const cam = (id, x, y, z, role) => ({ id, x: round(x, 2), y: round(y, 2), z, ...aim(x, y, z), roll: 0, f: S.lens.f0, name: '', role });
+  S.cams = [cam(1, cx, -out, hTop, 'top'), cam(2, cx, W + out, hTop, 'top'),
+            cam(3, L, 0, hSide, 'side'), cam(4, 0, 0, hSide, 'side'), cam(5, 0, W, hSide, 'side'), cam(6, L, W, hSide, 'side')];
+  S.nextId = 7; S.sel = 1;
+}
+const round = (v, n) => Math.round(v * 10 ** n) / 10 ** n;
+
+if (!S) { S = DEFAULTS(); paperLayout(); }
+
+/* --------------------------------------------------------------- compute */
+let G, LN, B, R;   // geometry, lens, camera frames, results
+function compute() {
+  G = geom(); LN = lens();
+  B = S.cams.map(c => Object.assign({ cam: c, Ln: zoomed(LN, c.f) }, basis(c)));
+  const nx = Math.max(1, Math.round(G.L / S.res)), ny = Math.max(1, Math.round(G.W / S.res));
+  const dx = G.L / nx, dy = G.W / ny, z = S.evalZ;
+  const counts = new Uint8Array(nx * ny), tops = new Uint8Array(nx * ny);
+  const camArea = new Float64Array(B.length);
+  let seen = 0, multi = 0, cells = 0, four = 0, topSeen = 0, good = 0;
+  // floor under the feeder row is left out of the floor figures (marked 255)
+  const under = (x, y) => G.feeders.some(f => z < f.z1 && Math.hypot(x - f.x, y - f.y) <= f.r);
+  for (let j = 0; j < ny; j++) {
+    const y = (j + 0.5) * dy;
+    for (let i = 0; i < nx; i++) {
+      const x = (i + 0.5) * dx; let n = 0;
+      if (under(x, y)) { counts[j * nx + i] = 255; continue; }
+      cells++;
+      let tp = 0;
+      for (let k = 0; k < B.length; k++)
+        if (sees(B[k], B[k].Ln, x, y, z) && !blocked(B[k].C, x, y, z, G.boxes)) { n++; camArea[k] += dx * dy; if (B[k].cam.role === 'top') tp++; }
+      counts[j * nx + i] = n; tops[j * nx + i] = tp;
+      if (n) seen++; if (n > 1) multi++; if (n >= TARGET) four++; if (tp) topSeen++; if (n >= TARGET && tp) good++;
+    }
+  }
+  const ptCount = p => B.reduce((n, b) => n + (sees(b, b.Ln, p.x, p.y, p.z) && !blocked(b.C, p.x, p.y, p.z, G.boxes) ? 1 : 0), 0);
+  G.nipples.forEach(p => p.cnt = ptCount(p));
+  const vis = (b, p) => sees(b, b.Ln, p.x, p.y, p.z) && !blocked(b.C, p.x, p.y, p.z, G.boxes);
+  G.slots.forEach(sl => {
+    const per = sl.samples.map(p => B.map(b => vis(b, p)));
+    sl.frac = per.filter(a => a.some(Boolean)).length / per.length;
+    sl.whole = B.filter((b, k) => per.every(a => a[k])).map(b => b.cam.id);
+    sl.state = sl.frac === 1 ? 'full' : sl.frac > 0 ? 'part' : 'none';
+  });
+  // solvePnP needs enough marker points, and not all of them along one line
+  G.markers.forEach(m => { m.cams = B.filter(b => vis(b, m)).map(b => b.cam.id); });
+  const camMk = B.map(b => {
+    const pts = G.markers.filter(m => m.cams.includes(b.cam.id)), n = pts.length, need = S.frame.minMarkers;
+    let spread = 0;   // the narrow width of the point cloud, in ft
+    if (n > 2) {
+      const mx = pts.reduce((a, m) => a + m.x, 0) / n, my = pts.reduce((a, m) => a + m.y, 0) / n;
+      let sxx = 0, syy = 0, sxy = 0; pts.forEach(m => { sxx += (m.x - mx) ** 2; syy += (m.y - my) ** 2; sxy += (m.x - mx) * (m.y - my); });
+      sxx /= n; syy /= n; sxy /= n;
+      spread = Math.sqrt(Math.max(0, (sxx + syy) / 2 - Math.sqrt(((sxx - syy) / 2) ** 2 + sxy * sxy)));
+    }
+    const ok = n >= need && spread >= 0.2;
+    return { n, rows: [], ok, why: n < need ? `sees ${n} of the ${need} markers needed` : !ok ? 'sees markers along one line only' : '' };
+  });
+  const camPts = B.map(b => ({
+    nip: G.nipples.filter(p => vis(b, p)).length,
+    slot: G.slots.filter(sl => sl.samples.every(p => vis(b, p))).length }));
+  const fps = B.map(b => footprint(b, b.Ln, z));
+  R = { nx, ny, dx, dy, counts, tops, camArea,
+        fourPct: 100 * four / Math.max(1, cells), topPct: 100 * topSeen / Math.max(1, cells), goodPct: 100 * good / Math.max(1, cells), camPts, fps,
+        seenPct: 100 * seen / Math.max(1, cells), multiPct: 100 * multi / Math.max(1, cells),
+        blind: (cells - seen) * dx * dy,
+        nipSeen: G.nipples.filter(p => p.cnt > 0).length, slotSeen: G.slots.filter(s => s.state === 'full').length, slotNone: G.slots.filter(s => s.state === 'none').length,
+        camMk, mkSeen: G.markers.filter(m => m.cams.length).length, mkShared: G.markers.filter(m => m.cams.length > 1).length };
+}
+
+/* ---------------------------------------------------------------- colors */
+let T = {};
+function readTokens() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  T = { plan: g('--plan'), ink: g('--ink'), ink2: g('--ink2'), muted: g('--muted'), rule: g('--rule'), rule2: g('--rule2'),
+        accent: g('--accent'), wood: g('--wood'), accentInk: g('--accent-ink'), equip: g('--equip'), crit: g('--crit'), warn: g('--warn'), good: g('--good'), panel: g('--panel'),
+        c: [null, g('--c1'), g('--c2'), g('--c3'), g('--c4')], c0a: parseFloat(g('--c0-alpha')) || 0.3 };
+  const pr = hex2rgb(T.plan), cr = hex2rgb(T.crit);
+  T.rgb = [cr.map((v, i) => Math.round(pr[i] + (v - pr[i]) * T.c0a)), ...T.c.slice(1).map(hex2rgb)];
+  T.c0 = `rgb(${T.rgb[0].join(',')})`; T.planRgb = pr;
+}
+function hex2rgb(h) {
+  h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const rgba = (hex, a) => { const [r, g, b] = hex2rgb(hex); return `rgba(${r},${g},${b},${a})`; };
+
+/* Coverage raster, one pixel per grid cell, row 0 = back wall. Opaque, so the
+   same canvas serves as the plan underlay and the 3D floor texture. */
+const covCanvas = document.createElement('canvas');
+function paintCoverage() {
+  const { nx, ny, counts, tops } = R;
+  covCanvas.width = nx; covCanvas.height = ny;
+  const ctx = covCanvas.getContext('2d'), img = ctx.createImageData(nx, ny);
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), warn = hex2rgb(T.warn), crit = hex2rgb(T.crit);
+  const col = n => n === 0 ? T.rgb[0] : n < TARGET ? mix(T.planRgb, warn, 0.2 + 0.1 * n) : T.rgb[Math.min(4, n - TARGET + 2)];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const v = counts[j * nx + i], o = ((ny - 1 - j) * nx + i) * 4;
+    let c = v === 255 ? T.planRgb : col(v);
+    if (v !== 255 && v > 0 && !tops[j * nx + i] && (i + j) % 2 === 0) c = mix(c, crit, 0.55);   // hatch: no top camera
+    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function renderLegend() {
+  const items = [[T.c0, 'blind'], [rgba(T.warn, 0.4), '1–3'], [T.c[2], '4'], [T.c[3], '5'], [T.c[4], '6']];
+  const slotItems = [[T.good, 'whole'], [T.warn, 'part'], [T.crit, 'none']];
+  $('#legend').innerHTML = '<span>floor, cameras:</span>' + items.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('') +
+    `<span><i style="background:repeating-linear-gradient(45deg, ${rgba(T.crit, 0.6)} 0 3px, transparent 3px 6px)"></i>no top camera</span>` +
+    '<span style="margin-left:6px">pan seen:</span>' + slotItems.map(([c, l]) => `<span><i style="background:${rgba(c, 0.32)};border-color:${T.equip}"></i>${l}</span>`).join('');
+}
+
+/* ------------------------------------------------------------- plan view */
+const plan = $('#plan'), pctx = plan.getContext('2d');
+let PV = { s: 10, ox: 0, oy: 0, w: 0, h: 0 };
+const toS = (x, y) => [PV.ox + x * PV.s, PV.oy + (G.W - y) * PV.s];
+const toW = (sx, sy) => [(sx - PV.ox) / PV.s, G.W - (sy - PV.oy) / PV.s];
+
+function sizePlan() {
+  const r = plan.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  plan.width = Math.max(1, Math.round(r.width * dpr)); plan.height = Math.max(1, Math.round(r.height * dpr));
+  PV.w = r.width; PV.h = r.height; PV.dpr = dpr;
+}
+
+function drawPlan() {
+  if (!PV.w) return;
+  const ctx = pctx, { L, W } = G, m = { l: 62, r: 34, t: 24, b: 40 };
+  PV.s = Math.max(1, Math.min((PV.w - m.l - m.r) / L, (PV.h - m.t - m.b) / W));
+  PV.ox = m.l + ((PV.w - m.l - m.r) - L * PV.s) / 2;
+  PV.oy = m.t + ((PV.h - m.t - m.b) - W * PV.s) / 2;
+  ctx.setTransform(PV.dpr, 0, 0, PV.dpr, 0, 0);
+  ctx.fillStyle = T.plan; ctx.fillRect(0, 0, PV.w, PV.h);
+
+  const [px0, py0] = toS(0, W), pw = L * PV.s, ph = W * PV.s;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(covCanvas, px0, py0, pw, ph);
+
+  // foot grid
+  ctx.lineWidth = 1;
+  for (let x = 1; x < L; x++) {
+    if (PV.s < 7 && x % 5) continue;
+    ctx.strokeStyle = rgba(T.ink, x % 5 ? 0.06 : 0.14);
+    const [sx] = toS(x, 0); ctx.beginPath(); ctx.moveTo(Math.round(sx) + .5, py0); ctx.lineTo(Math.round(sx) + .5, py0 + ph); ctx.stroke();
+  }
+  for (let y = 1; y < W; y++) {
+    if (PV.s < 7 && y % 5) continue;
+    ctx.strokeStyle = rgba(T.ink, y % 5 ? 0.06 : 0.14);
+    const [, sy] = toS(0, y); ctx.beginPath(); ctx.moveTo(px0, Math.round(sy) + .5); ctx.lineTo(px0 + pw, Math.round(sy) + .5); ctx.stroke();
+  }
+
+  // ruler labels
+  ctx.fillStyle = T.muted; ctx.font = '10.5px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const stepX = PV.s * 5 < 26 ? 10 : 5;
+  for (let x = 0; x <= L + 1e-6; x += stepX) { const [sx] = toS(x, 0); ctx.fillText(x + '′', sx, py0 + ph + 5); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let y = 0; y <= W + 1e-6; y += 5) { const [, sy] = toS(0, y); ctx.fillText(y + '′', px0 - 6, sy); }
+  ctx.fillStyle = T.ink2; ctx.font = '600 11px Barlow, sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  ctx.fillText(`PEN ${fmtFt(L)} × ${fmtFt(W)} · FENCE ${fmtFt(S.pen.fence)} HIGH`, px0, py0 + ph + 20);
+
+  // calibration frame: boards, then markers
+  G.boards.forEach(bd => {
+    ctx.beginPath(); bd.poly.forEach((q, i) => { const [x, y] = toS(q[0], q[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+    const k = S.cams.findIndex(c => c.id === S.sel), mine = k >= 0 && R.camMk[k] && R.camMk[k].rows.includes(bd.name);
+    ctx.fillStyle = rgba(T.wood, 0.85); ctx.fill();
+    ctx.strokeStyle = mine ? T.accent : rgba(T.ink, 0.35); ctx.lineWidth = mine ? 2.5 : 1; ctx.stroke();
+  });
+  if (G.markers.length) {
+    const selId = S.sel, mr = 5;
+    G.markers.forEach(m => {
+      const [x, y] = toS(m.x, m.y), mine = m.cams.includes(selId);
+      ctx.strokeStyle = !m.cams.length ? T.crit : mine ? T.accent : T.ink; ctx.lineWidth = mine ? 2 : 1.4;
+      ctx.beginPath(); ctx.arc(x, y, mr, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - mr * 0.7, y - mr * 0.7); ctx.lineTo(x + mr * 0.7, y + mr * 0.7); ctx.moveTo(x - mr * 0.7, y + mr * 0.7); ctx.lineTo(x + mr * 0.7, y - mr * 0.7); ctx.stroke();
+    });
+    ctx.font = '500 10px "IBM Plex Mono", monospace'; ctx.fillStyle = T.ink2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    G.boards.forEach(bd => {
+      // columns are labelled past their start, rows past their far end (clear of the feeder row)
+      const ang = bd.angle, off = 0.9, e = bd.name[0] === 'R' ? bd.b : bd.a, sg = bd.name[0] === 'R' ? 1 : -1;
+      const [x, y] = toS(e[0] + sg * Math.cos(ang) * off, e[1] + sg * Math.sin(ang) * off);
+      ctx.fillText(bd.name, x, y);
+    });
+  }
+
+  // footprints, clipped to the pen
+  ctx.save(); ctx.beginPath(); ctx.rect(px0, py0, pw, ph); ctx.clip();
+  R.fps.forEach((pts, k) => {
+    const sel = B[k].cam.id === S.sel;
+    ctx.beginPath(); pts.forEach((p, i) => { const [sx, sy] = toS(p[0], p[1]); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.closePath();
+    if (sel) { ctx.fillStyle = rgba(T.accent, 0.10); ctx.fill(); }
+    ctx.strokeStyle = sel ? T.accent : rgba(T.ink, 0.38); ctx.lineWidth = sel ? 2 : 1;
+    ctx.setLineDash(sel ? [] : [4, 3]); ctx.stroke(); ctx.setLineDash([]);
+  });
+  ctx.restore();
+
+  // walls
+  ctx.strokeStyle = T.ink; ctx.lineWidth = 2.5; ctx.strokeRect(px0, py0, pw, ph);
+
+  // drinker lines and nipples
+  ctx.lineWidth = Math.max(1.5, PV.s * 0.12); ctx.strokeStyle = T.equip;
+  G.pipes.forEach(q => { const [a, y] = toS(q.x0, q.y), [b] = toS(q.x1, q.y); ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke(); });
+  const dotR = Math.max(1.6, Math.min(3, PV.s * 0.13));
+  const pt = p => {
+    const [sx, sy] = toS(p.x, p.y);
+    if (p.cnt) { ctx.fillStyle = T.equip; ctx.beginPath(); ctx.arc(sx, sy, dotR, 0, 7); ctx.fill(); }
+    else { ctx.strokeStyle = T.crit; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(sx, sy, dotR + 1.6, 0, 7); ctx.stroke(); }
+  };
+  G.nipples.forEach(pt);
+  // pans, filled by how much of each the cameras see, with the cone in the middle
+  ctx.font = '500 10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  G.slots.forEach(f => {
+    const [x, y] = toS(f.x, f.y), rr = f.r * PV.s;
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, 7);
+    ctx.fillStyle = rgba(f.state === 'full' ? T.good : f.state === 'part' ? T.warn : T.crit, 0.45); ctx.fill();
+    ctx.strokeStyle = T.equip; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, rr * 0.8, 0, 7); ctx.strokeStyle = rgba(T.equip, 0.55); ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, rr * 0.12), 0, 7); ctx.fillStyle = T.equip; ctx.fill();
+  });
+  // equipment tags
+  ctx.font = '500 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = T.equip; ctx.textBaseline = 'bottom';
+  G.pipes.forEach(q => { const [a, y] = toS(q.x1, q.y); ctx.textAlign = 'right'; ctx.fillText('DRINKER', a, y - 4); });
+  G.feeders.forEach(f => { const [x, y] = toS(f.x, f.y - f.r); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('FEEDER', x, y + 3); });
+
+    drawObjects(ctx);
+
+  // cameras
+  B.forEach(b => {
+    const c = b.cam, sel = c.id === S.sel, [sx, sy] = toS(c.x, c.y);
+    // image-horizontal axis
+    const hx = b.R[0], hy = -b.R[1], hn = Math.hypot(hx, hy) || 1;
+    ctx.strokeStyle = sel ? T.accent : T.ink; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(sx - hx / hn * 15, sy - hy / hn * 15); ctx.lineTo(sx + hx / hn * 15, sy + hy / hn * 15); ctx.stroke();
+    // aim arrow: where the optical axis leans; length grows with how far it leans from straight down
+    const lean = Math.hypot(b.F[0], b.F[1]);
+    if (lean > 0.02) {
+      const ax = b.F[0], ay = -b.F[1], an = lean, len = 12 + 26 * lean;
+      const ex = sx + ax / an * len, ey = sy + ay / an * len;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+      const ang = Math.atan2(ey - sy, ex - sx);
+      ctx.beginPath(); ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 7 * Math.cos(ang - .45), ey - 7 * Math.sin(ang - .45));
+      ctx.lineTo(ex - 7 * Math.cos(ang + .45), ey - 7 * Math.sin(ang + .45)); ctx.closePath();
+      ctx.fillStyle = sel ? T.accent : T.ink; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(sx, sy, 10, 0, 7);
+    ctx.fillStyle = sel ? T.accent : T.panel; ctx.fill();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = sel ? T.accent : T.ink; ctx.stroke();
+    ctx.fillStyle = sel ? T.accentInk : T.ink; ctx.font = '500 11px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(c.id), sx, sy + .5);
+    if (c.name) {
+      ctx.font = '600 11px Barlow, sans-serif'; ctx.textBaseline = 'top';
+      const tw = ctx.measureText(c.name).width;
+      ctx.fillStyle = rgba(T.panel, 0.85); ctx.fillRect(sx - tw / 2 - 3, sy + 13, tw + 6, 14);
+      ctx.fillStyle = sel ? T.accent : T.ink; ctx.fillText(c.name, sx, sy + 14);
+    }
+  });
+}
+
+function drawObjects(ctx) {
+  S.objects.forEach(o => {
+    const [x, y] = toS(o.x, o.y), sel = o.id === S.selObj, l = o.l * PV.s, w = o.w * PV.s;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-o.rot * DEG);
+    ctx.beginPath();
+    if (o.type === 'bird') ctx.ellipse(0, 0, l / 2, w / 2, 0, 0, 7);
+    else if (o.type === 'person') ctx.ellipse(0, 0, l / 2, w / 2, 0, 0, 7);
+    else ctx.rect(-l / 2, -w / 2, l, w);
+    ctx.fillStyle = o.type === 'tray' ? rgba(T.ink, 0.22) : o.type === 'box' ? rgba(T.wood, 0.75) : rgba(T.panel, 0.95);
+    ctx.fill(); ctx.lineWidth = sel ? 2.5 : 1.3; ctx.strokeStyle = sel ? T.accent : T.ink; ctx.stroke();
+    if (o.type === 'bird') { ctx.beginPath(); ctx.arc(l / 2 - w * 0.12, 0, w * 0.22, 0, 7); ctx.fillStyle = sel ? T.accent : T.ink; ctx.fill(); }
+    ctx.restore();
+  });
+}
+function objAt(sx, sy) {
+  const [wx, wy] = toW(sx, sy), tol = 3 / PV.s;
+  for (let i = S.objects.length - 1; i >= 0; i--) {
+    const o = S.objects[i], c = Math.cos(-o.rot * DEG), s = Math.sin(-o.rot * DEG);
+    const u = (wx - o.x) * c - (wy - o.y) * s, v = (wx - o.x) * s + (wy - o.y) * c;
+    if (Math.abs(u) <= o.l / 2 + tol && Math.abs(v) <= o.w / 2 + tol) return o;
+  }
+  return null;
+}
+
+/* plan interaction */
+let drag = null;
+function camAt(sx, sy) {
+  let best = null, bd = 14;
+  for (const c of S.cams) { const [cx, cy] = toS(c.x, c.y), d = Math.hypot(cx - sx, cy - sy); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function evPos(e) { const r = plan.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+plan.addEventListener('pointerdown', e => {
+  const [sx, sy] = evPos(e), c = camAt(sx, sy);
+  if (c) { S.sel = c.id; const [wx, wy] = toW(sx, sy); drag = { id: c.id, offx: c.x - wx, offy: c.y - wy }; plan.setPointerCapture(e.pointerId); plan.style.cursor = 'grabbing'; schedule(); }
+  else if (equipAt(sx, sy)) { const [wx, wy] = toW(sx, sy); drag = { equip: equipAt(sx, sy), wx, wy }; plan.setPointerCapture(e.pointerId); plan.style.cursor = 'grabbing'; }
+  else if (objAt(sx, sy)) { const o = objAt(sx, sy), [wx, wy] = toW(sx, sy); S.selObj = o.id; drag = { obj: o.id, offx: o.x - wx, offy: o.y - wy }; plan.setPointerCapture(e.pointerId); plan.style.cursor = 'grabbing'; schedule(); }
+  else if (onBoard(sx, sy)) { const [wx, wy] = toW(sx, sy); drag = { frame: true, offx: S.frame.x - wx, offy: S.frame.y - wy }; plan.setPointerCapture(e.pointerId); plan.style.cursor = 'grabbing'; }
+});
+function equipAt(sx, sy) {
+  const f = G.feeders[0];
+  if (f) { const [x, y] = toS(f.x, f.y); if (Math.hypot(x - sx, y - sy) <= f.r * PV.s + 4) return 'feed'; }
+  const q = G.pipes[0];
+  if (q) { const [a, y] = toS(q.x0, q.y), [b] = toS(q.x1, q.y); if (Math.abs(sy - y) <= 5 && sx >= a - 4 && sx <= b + 4) return 'drink'; }
+  return null;
+}
+function onBoard(sx, sy) {
+  const [wx, wy] = toW(sx, sy), tol = 4 / PV.s;
+  return G.boards.find(bd => {
+    const dx = bd.b[0] - bd.a[0], dy = bd.b[1] - bd.a[1], L2 = dx * dx + dy * dy || 1;
+    const t = clamp(((wx - bd.a[0]) * dx + (wy - bd.a[1]) * dy) / L2, 0, 1);
+    return Math.hypot(wx - bd.a[0] - t * dx, wy - bd.a[1] - t * dy) <= S.frame.boardW / 2 + tol;
+  });
+}
+plan.addEventListener('pointermove', e => {
+  const [sx, sy] = evPos(e);
+  if (drag && drag.equip) {
+    const [wx, wy] = toW(sx, sy), ddx = wx - drag.wx, ddy = wy - drag.wy, e = S.equip; drag.wx = wx; drag.wy = wy;
+    if (drag.equip === 'feed') { e.feedX = round(e.feedX + ddx, 3); e.feedY = round(e.feedY + ddy, 3); }
+    else { e.drinkY = round(e.drinkY + ddy, 3); e.drinkX0 = round(e.drinkX0 + ddx, 3); e.drinkX1 = round(e.drinkX1 + ddx, 3); }
+    syncSettings(); $('#tip').hidden = true; schedule(); return;
+  }
+  if (drag && drag.obj) {
+    const o = S.objects.find(q => q.id === drag.obj), [wx, wy] = toW(sx, sy);
+    if (o) { o.x = round(wx + drag.offx, 2); o.y = round(wy + drag.offy, 2); }
+    $('#tip').hidden = true; schedule(); return;
+  }
+  if (drag && drag.frame) {
+    const [wx, wy] = toW(sx, sy);
+    S.frame.x = round(wx + drag.offx, 2); S.frame.y = round(wy + drag.offy, 2);
+    syncSettings(); $('#tip').hidden = true; schedule(); return;
+  }
+  if (drag) {
+    const c = S.cams.find(k => k.id === drag.id); if (!c) return;
+    const [wx, wy] = toW(sx, sy);
+    c.x = round(clamp(wx + drag.offx, -3, G.L + 3), 2); c.y = round(clamp(wy + drag.offy, -3, G.W + 3), 2);
+    $('#tip').hidden = true; schedule(); return;
+  }
+  plan.style.cursor = camAt(sx, sy) || objAt(sx, sy) ? 'grab' : equipAt(sx, sy) || onBoard(sx, sy) ? 'move' : 'crosshair';
+  showTip(sx, sy);
+});
+plan.addEventListener('pointerup', e => { if (drag) { drag = null; plan.style.cursor = 'grab'; schedule(true); } });
+plan.addEventListener('pointerleave', () => { if (!drag) $('#tip').hidden = true; });
+plan.addEventListener('dblclick', e => {
+  const [sx, sy] = evPos(e); if (camAt(sx, sy)) return;
+  const [wx, wy] = toW(sx, sy); if (wx < 0 || wy < 0 || wx > G.L || wy > G.W) return;
+  addCam(round(wx, 2), round(wy, 2));
+});
+
+function nearMarker(sx, sy) {
+  let best = null, bd = 6;
+  for (const m of G.markers) { const [x, y] = toS(m.x, m.y), d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = m; } }
+  return best;
+}
+function showTip(sx, sy) {
+  const tip = $('#tip'), [wx, wy] = toW(sx, sy);
+  if (wx < 0 || wy < 0 || wx > G.L || wy > G.W) { tip.hidden = true; return; }
+  const c = camAt(sx, sy);
+  let html;
+  if (c) {
+    const k = S.cams.indexOf(c);
+    html = `<b>${esc(camName(c))}</b>${c.name ? ` <span class="m">#${c.id}</span>` : ''}<br><span class="m">x ${fmtFt(c.x)} · y ${fmtFt(c.y)} · h ${fmtFt(c.z)}<br>pan ${c.pan}° · tilt ${c.tilt}° · roll ${c.roll}°<br>zoom ${c.f} mm → ${B[k].Ln.H.toFixed(0)}° × ${B[k].Ln.V.toFixed(0)}°<br>floor ${R.camArea[k].toFixed(0)} ft² · ${R.camPts[k].nip} nipples · ${R.camPts[k].slot} pans</span>`;
+  } else if (objAt(sx, sy)) {
+    const o = objAt(sx, sy);
+    html = `<b>${objLabel(o)}</b><br><span class="m">x ${fmtFt(o.x)} · y ${fmtFt(o.y)} · ${o.rot}°<br>${fmtFt(o.l)} × ${fmtFt(o.w)} × ${fmtFt(o.h)} tall</span>`;
+  } else if (nearMarker(sx, sy)) {
+    const m = nearMarker(sx, sy), seeing = B.filter(b => m.cams.includes(b.cam.id));
+    html = `<b>Marker ${m.id}</b><br><span class="m">x ${fmtFt(m.x)} · y ${fmtFt(m.y)}</span><br>` +
+      (seeing.length ? `Seen by camera${seeing.length > 1 ? 's' : ''}<br><span class="m">${seeing.map(b => { const d = pxPerIn(b, m.x, m.y, m.z); return `#${b.cam.id} · ${d.toFixed(1)} px/in`; }).join('<br>')}</span>`
+        : '<b style="color:var(--crit)">Not seen by any camera</b>');
+  } else {
+    const near = G.nipples.map(p => ['Nipple', `#${p.n}`, p])
+      .map(([t, n, p]) => [t, n, p, Math.hypot(toS(p.x, p.y)[0] - sx, toS(p.x, p.y)[1] - sy)]).filter(a => a[3] < 6).sort((a, b) => a[3] - b[3])[0];
+    const px = near ? near[2].x : wx, py = near ? near[2].y : wy, pz = near ? near[2].z : S.evalZ;
+    const seeing = B.filter(b => sees(b, b.Ln, px, py, pz) && !blocked(b.C, px, py, pz, G.boxes)), ids = seeing.map(b => b.cam.id);
+    const head = near ? `<b>${near[0]} ${near[1]}</b>` : `<b>Floor${S.evalZ ? ` +${fmtFt(S.evalZ)}` : ''}</b>`;
+    html = `${head}<br><span class="m">x ${fmtFt(px)} · y ${fmtFt(py)}</span><br>${ids.length ? `Seen by camera${ids.length > 1 ? 's' : ''}<br><span class="m">${seeing.map(b => `#${b.cam.id} · ${pxPerIn(b, px, py, pz).toFixed(1)} px/in`).join('<br>')}</span>` : '<b style="color:var(--crit)">Not seen by any camera</b>'}`;
+    const sl = !near && G.slots.find(f => Math.hypot(wx - f.x, wy - f.y) <= f.r);
+    if (sl) html = `<b>Feeder pan</b><br><span class="m">x ${fmtFt(sl.x)} · y ${fmtFt(sl.y)} · ${fmtIn(2 * sl.r)} across</span><br>` +
+      (sl.state === 'none' ? '<b style="color:var(--crit)">Not seen by any camera</b>' : `${Math.round(sl.frac * 100)}% of the pan seen<br>`) +
+      (sl.whole.length ? `Whole pan in view of camera${sl.whole.length > 1 ? 's' : ''} <span class="m">${sl.whole.join(', ')}</span>` : sl.state === 'none' ? '' : 'No single camera sees the whole pan');
+  }
+  tip.innerHTML = html; tip.hidden = false;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.min(sx + 14, PV.w - tw - 4) + 'px';
+  tip.style.top = (sy + 14 + th > PV.h ? sy - th - 10 : sy + 14) + 'px';
+}
+
+/* -------------------------------------------------------------- 3D view */
+const wrap3 = $('#threeWrap');
+const V3 = { ok: typeof THREE !== 'undefined', az: -118 * DEG, el: 34 * DEG, r: 0, t: [0, 0, 2] };
+let renderer, scene, cam3, root, floorTex;
+function resetOrbit() { V3.az = -118 * DEG; V3.el = 34 * DEG; V3.r = Math.max(G.L, G.W) * 1.25 + 8; V3.t = [G.L / 2, G.W / 2, 2]; }
+function init3D() {
+  if (!V3.ok) { wrap3.innerHTML = '<div class="nogl">The 3D view needs an internet connection to load three.js. The plan view still works.</div>'; return; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+  catch (e) { V3.ok = false; wrap3.innerHTML = '<div class="nogl">This browser could not start WebGL, so the 3D view is off. The plan view still works.</div>'; return; }
+  renderer.setPixelRatio(window.devicePixelRatio || 1);
+  wrap3.appendChild(renderer.domElement);
+  scene = new THREE.Scene();
+  cam3 = new THREE.PerspectiveCamera(45, 1, 0.1, 1000); cam3.up.set(0, 0, 1);
+  root = new THREE.Group(); scene.add(root);
+  resetOrbit();
+  const el = renderer.domElement; let pd = null;
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('pointerdown', e => { pd = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, pan: e.button === 2 || e.shiftKey }; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if (!pd) return;
+    const dx = e.clientX - pd.x, dy = e.clientY - pd.y; pd.x = e.clientX; pd.y = e.clientY;
+    if (pd.pan) {
+      const k = V3.r * 0.0016, rx = -Math.sin(V3.az), ry = Math.cos(V3.az);
+      const fx = -Math.cos(V3.az), fy = -Math.sin(V3.az);
+      V3.t[0] -= (rx * dx - fx * dy) * k; V3.t[1] -= (ry * dx - fy * dy) * k;
+    } else { V3.az -= dx * 0.008; V3.el = clamp(V3.el + dy * 0.008, 3 * DEG, 89 * DEG); }
+    render3D();
+  });
+  el.addEventListener('pointerup', e => {
+    if (pd && Math.hypot(e.clientX - pd.sx, e.clientY - pd.sy) < 4) pick3D(e);
+    pd = null;
+  });
+  el.addEventListener('wheel', e => { e.preventDefault(); V3.r = clamp(V3.r * Math.exp(e.deltaY * 0.0012), 4, 400); render3D(); }, { passive: false });
+}
+function size3D() {
+  if (!renderer) return;
+  const r = wrap3.getBoundingClientRect();
+  renderer.setSize(Math.max(1, r.width), Math.max(1, r.height));
+  cam3.aspect = Math.max(1, r.width) / Math.max(1, r.height); cam3.updateProjectionMatrix(); render3D();
+}
+function pick3D(e) {
+  const r = renderer.domElement.getBoundingClientRect(); let best = null, bd = 16;
+  for (const c of S.cams) {
+    const v = new THREE.Vector3(c.x, c.y, c.z).project(cam3);
+    const sx = (v.x + 1) / 2 * r.width, sy = (1 - v.y) / 2 * r.height;
+    const d = Math.hypot(sx - (e.clientX - r.left), sy - (e.clientY - r.top)); if (d < bd) { bd = d; best = c; }
+  }
+  if (best) { S.sel = best.id; schedule(); }
+}
+const col3 = h => new THREE.Color(h);
+function disposeTree(o) { o.traverse(n => { n.geometry && n.geometry.dispose(); if (n.material) { n.material.map && n.material.map !== floorTex && !n.isSprite && n.material.map.dispose(); n.material.dispose(); } }); }
+function lines(pts, color, opacity = 1) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col3(color), transparent: opacity < 1, opacity }));
+}
+function loop(pts, color, opacity = 1) {
+  const seg = []; pts.forEach((p, i) => { seg.push(p, pts[(i + 1) % pts.length]); }); return lines(seg, color, opacity);
+}
+const labelCache = new Map();
+function label(text, fg, bg) {
+  const key = text + fg + bg; if (labelCache.has(key)) return labelCache.get(key);
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = bg; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill(); x.lineWidth = 4; x.strokeStyle = fg === T.accentInk ? bg : fg; x.stroke();
+  x.fillStyle = fg; x.font = '500 30px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 32, 34);
+  const t = new THREE.CanvasTexture(c); labelCache.set(key, t); return t;
+}
+function build3D() {
+  if (!renderer) return;
+  root.children.slice().forEach(ch => { root.remove(ch); disposeTree(ch); });
+  scene.background = col3(T.plan);
+  const { L, W } = G, H = S.pen.fence, z0 = S.evalZ;
+
+  if (floorTex) floorTex.dispose();
+  floorTex = new THREE.CanvasTexture(covCanvas); floorTex.magFilter = THREE.NearestFilter; floorTex.minFilter = THREE.LinearFilter;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(L, W), new THREE.MeshBasicMaterial({ map: floorTex, side: THREE.DoubleSide }));
+  floor.position.set(L / 2, W / 2, z0); root.add(floor);
+
+  const c4 = [[0, 0], [L, 0], [L, W], [0, W]];
+  root.add(loop(c4.map(p => [p[0], p[1], 0]), T.ink));
+  root.add(loop(c4.map(p => [p[0], p[1], H]), T.ink, 0.35));
+  root.add(lines(c4.flatMap(p => [[p[0], p[1], 0], [p[0], p[1], H]]), T.ink, 0.35));
+  // faint wall faces, so the room reads as a volume
+  const wallMat = new THREE.MeshBasicMaterial({ color: col3(T.ink), transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false });
+  [[L / 2, 0, L, 0], [L / 2, W, L, 0], [0, W / 2, W, 1], [L, W / 2, W, 1]].forEach(([x, y, len, rot]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, H), wallMat.clone());
+    m.rotation.x = Math.PI / 2; if (rot) m.rotation.y = Math.PI / 2; m.position.set(x, y, H / 2); root.add(m);
+  });
+  wallMat.dispose();
+
+  const eq = col3(T.equip);
+  G.slots.forEach(f => {
+    const pan = new THREE.Mesh(new THREE.CylinderGeometry(f.r, f.r * 0.9, f.z1 - f.z0, 24),
+      new THREE.MeshBasicMaterial({ color: col3(f.state === 'full' ? T.good : f.state === 'part' ? T.warn : T.crit) }));
+    pan.rotation.x = Math.PI / 2; pan.position.set(f.x, f.y, (f.z0 + f.z1) / 2); root.add(pan);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(f.r * 0.8, f.coneTop - f.z1, 20), new THREE.MeshBasicMaterial({ color: eq, transparent: true, opacity: 0.6 }));
+    cone.rotation.x = Math.PI / 2; cone.position.set(f.x, f.y, (f.z1 + f.coneTop) / 2); root.add(cone);
+  });
+  G.pipes.forEach(q => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(q.x1 - q.x0, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: eq }));
+    m.position.set((q.x0 + q.x1) / 2, q.y, S.equip.elev); root.add(m);
+  });
+  const pts = (arr) => {
+    const g = new THREE.BufferGeometry(), pos = [], col = [];
+    const ok = col3(T.equip), bad = col3(T.crit);
+    arr.forEach(p => { pos.push(p.x, p.y, p.z); const c = p.cnt ? ok : bad; col.push(c.r, c.g, c.b); });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return new THREE.Points(g, new THREE.PointsMaterial({ size: 5, sizeAttenuation: false, vertexColors: true }));
+  };
+  root.add(pts(G.nipples));
+  const woodMat = new THREE.MeshBasicMaterial({ color: col3(T.wood) });
+  G.boards.forEach(bd => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bd.len, S.frame.boardW, S.frame.thick), woodMat.clone());
+    m.position.set((bd.a[0] + bd.b[0]) / 2, (bd.a[1] + bd.b[1]) / 2, S.frame.thick / 2); m.rotation.z = bd.angle; root.add(m);
+  });
+  woodMat.dispose();
+  if (G.markers.length) {
+    const g = new THREE.BufferGeometry(), pos = [], col = [];
+    const cI = col3(T.ink), cA = col3(T.accent), cC = col3(T.crit);
+    G.markers.forEach(m => { pos.push(m.x, m.y, m.z + 0.01); const c = !m.cams.length ? cC : m.cams.includes(S.sel) ? cA : cI; col.push(c.r, c.g, c.b); });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    root.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 5, sizeAttenuation: false, vertexColors: true })));
+    root.add(lines(G.markers.flatMap(m => [[m.x, m.y, m.z], [m.x, m.y, m.zTee]]), T.ink, 0.7));
+  }
+
+  B.forEach((b, k) => {
+    const c = b.cam, sel = c.id === S.sel, color = sel ? T.accent : T.ink, fp = R.fps[k];
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.14), new THREE.MeshBasicMaterial({ color: col3(color) }));
+    const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...b.R), new THREE.Vector3(...b.U), new THREE.Vector3(-b.F[0], -b.F[1], -b.F[2]));
+    body.setRotationFromMatrix(m); body.position.set(c.x, c.y, c.z); root.add(body);
+    root.add(lines([[c.x, c.y, c.z], [c.x, c.y, H]], T.ink, 0.3));
+    root.add(loop(fp, color, sel ? 1 : 0.55));
+    root.add(lines([0, FP_N, 2 * FP_N, 3 * FP_N].flatMap(i => [b.C, fp[i]]), color, sel ? 0.9 : 0.28));
+    if (sel) {
+      const pos = []; fp.forEach((p, i) => { const q = fp[(i + 1) % fp.length]; pos.push(...b.C, ...p, ...q); });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      root.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col3(T.accent), transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false })));
+    }
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: label(String(c.id), sel ? T.accentInk : T.ink, sel ? T.accent : T.panel), depthTest: false }));
+    sp.scale.set(0.45, 0.45, 1); sp.position.set(c.x, c.y, c.z + 0.35); root.add(sp);
+  });
+  S.objects.forEach(o => { const m = objectMesh(o, false); root.add(m); });
+  render3D();
+}
+function render3D() {
+  if (!renderer) return;
+  const { az, el, r, t } = V3;
+  cam3.position.set(t[0] + r * Math.cos(el) * Math.cos(az), t[1] + r * Math.cos(el) * Math.sin(az), t[2] + r * Math.sin(el));
+  cam3.lookAt(t[0], t[1], t[2]);
+  renderer.render(scene, cam3);
+}
+$('#resetView').addEventListener('click', () => { resetOrbit(); render3D(); });
+
+/* ------------------------------------------------------------- side UI */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmtIn = v => `${+(v * 12).toFixed(1)}″`;
+function fmtFt(v) {
+  const neg = v < 0; v = Math.abs(v); let f = Math.floor(v), i = Math.round((v - f) * 12);
+  if (i === 12) { f++; i = 0; } return `${neg ? '−' : ''}${f}′${i ? ` ${i}″` : ''}`;
+}
+
+function renderStats() {
+  const nN = G.nipples.length, nS = G.slots.length;
+  const st = (k, v, cls, title) => `<div class="stat" title="${title}"><span class="k">${k}</span><span class="v"><span class="dot ${cls}"></span>${v}</span></div>`;
+  const pct = R.seenPct;
+  const grade = v => v >= 99.5 ? 'good' : v >= 90 ? 'warn' : 'crit';
+  $('#stats').innerHTML =
+    st('Cameras', S.cams.length, '', 'Cameras placed') +
+    st(`≥${TARGET} cameras`, R.fourPct.toFixed(1) + '%', grade(R.fourPct), `Share of the floor (not under the pan) seen by at least ${TARGET} cameras, the paper's target`) +
+    st('Top camera', R.topPct.toFixed(1) + '%', grade(R.topPct), 'Share of the floor seen by at least one top camera') +
+    st('Blind area', R.blind.toFixed(2) + ' ft²', R.blind < 0.05 ? 'good' : R.blind < 1 ? 'warn' : 'crit', 'Floor area no camera sees') +
+    st('Nipples', `${R.nipSeen}/${nN}`, R.nipSeen === nN ? 'good' : 'crit', 'Drinker nipples seen by at least one camera') +
+    (G.markers.length ? st('Markers seen', `${R.mkSeen}/${G.markers.length}`, R.mkSeen === G.markers.length ? 'good' : 'warn', `Floor markers seen by at least one camera; ${R.mkShared} are seen by two or more`) +
+      st('Calibratable', `${R.camMk.filter(m => m.ok).length}/${S.cams.length}`, R.camMk.every(m => m.ok) ? 'good' : 'crit', `Cameras that see at least ${S.frame.minMarkers} markers, not all on one line (for solvePnP)`) : '') +
+    st('Feeder pan', R.slotSeen === nS ? 'whole' : R.slotNone ? 'none' : 'part', R.slotSeen === nS ? 'good' : R.slotNone ? 'crit' : 'warn', 'Whether the pan is seen all the way round (by one camera or several together)');
+}
+
+let lastListSel = null;
+function renderList() {
+  const ol = $('#camlist'), full = S.cams.length >= MAX_CAMS;
+  $('#camCount').textContent = `${S.cams.length} / ${MAX_CAMS}`;
+  for (const id of ['#addCam', '#dup']) { $(id).disabled = full; $(id).title = full ? `${MAX_CAMS} cameras is the maximum` : ''; }
+  if (!S.cams.length) { ol.innerHTML = '<li class="empty">No cameras. Add one, or restore the paper layout.</li>'; return; }
+  ol.innerHTML = S.cams.map((c, k) => `<li><button type="button" data-id="${c.id}" class="${c.id === S.sel ? 'sel' : ''}">
+    <span class="id">${c.id}</span>
+    <span class="pose">${c.name ? `<span class="nm">${esc(c.name)}</span>` : ''}${c.role === 'top' ? 'top' : 'side'} · ${c.x.toFixed(1)}, ${c.y.toFixed(1)}, ${c.z.toFixed(2)} · ${c.pan}°/${c.tilt}°/${c.roll}°</span>
+    <span class="area"${G.markers.length && !R.camMk[k].ok ? ' style="color:var(--crit)"' : ''}>${G.markers.length ? `${R.camMk[k].n} mk` : `${R.camArea[k].toFixed(0)} ft²`}</span></button></li>`).join('');
+  const s = ol.querySelector('.sel');
+  if (s && S.sel !== lastListSel) {
+    const r = s.getBoundingClientRect(), lr = ol.getBoundingClientRect();
+    if (r.top < lr.top) ol.scrollTop -= lr.top - r.top; else if (r.bottom > lr.bottom) ol.scrollTop += r.bottom - lr.bottom;
+  }
+  lastListSel = S.sel;
+}
+$('#camlist').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) { S.sel = +b.dataset.id; schedule(); } });
+
+const CAM_FIELDS = [
+  ['x', 'X', 'ft', -3, 9, 0.05], ['y', 'Y', 'ft', -3, 7, 0.05], ['z', 'Height', 'ft', 0.5, 8, 0.05],
+  ['pan', 'Pan', '°', -180, 180, 1], ['tilt', 'Tilt (x)', '°', -85, 85, 1], ['roll', 'Roll (y)', '°', -85, 85, 1],
+  ['f', 'Zoom', 'mm', 2.7, 13.5, 0.1]];
+$('#edFields').innerHTML = CAM_FIELDS.map(([k, l, u, a, b, s]) => `<div class="field">
+  <label for="cf-${k}">${l}</label>
+  <input type="range" id="cr-${k}" min="${a}" max="${b}" step="${s}" aria-label="${l}">
+  <span class="num"><input type="number" id="cf-${k}" min="${a}" max="${b}" step="${s}"><i>${u}</i></span></div>`).join('');
+CAM_FIELDS.forEach(([k]) => {
+  const r = $('#cr-' + k), n = $('#cf-' + k);
+  const set = v => { const c = selCam(); if (!c || !isFinite(v)) return; c[k] = v; (document.activeElement === r ? n : r).value = v; schedule(); };
+  r.addEventListener('input', () => set(+r.value));
+  n.addEventListener('input', () => { if (n.value !== '') set(+n.value); });
+  n.addEventListener('change', () => { const c = selCam(); if (c) { c[k] = clamp(+n.value || 0, +n.min, +n.max); n.value = c[k]; r.value = c[k]; schedule(true); } });
+  r.addEventListener('change', () => schedule(true));
+});
+function renderEditor() {
+  const c = selCam();
+  $('#editor').hidden = !c; $('#noSel').hidden = !!c;
+  if (!c) return;
+  const k = S.cams.indexOf(c);
+  $('#edTitle').textContent = c.name ? `${c.name} (#${c.id})` : `Camera ${c.id}`;
+  const nm = $('#camName'); nm.placeholder = `Camera ${c.id}`; if (document.activeElement !== nm) nm.value = c.name;
+  $('#camRole').value = c.role === 'top' ? 'top' : 'side';
+  $('#edInfo').textContent = `${B[k].Ln.H.toFixed(0)}° × ${B[k].Ln.V.toFixed(0)}° · ${R.camArea[k].toFixed(0)} ft² floor · ${R.camPts[k].nip} nipples · ${R.camPts[k].slot} pans` +
+    (G.markers.length ? ` · ${R.camMk[k].n} markers ${R.camMk[k].ok ? '' : ` (${R.camMk[k].why})`}` : '');
+  $('#cr-f').min = $('#cf-f').min = S.lens.f0; $('#cr-f').max = $('#cf-f').max = S.lens.f1;
+  $('#cr-x').min = $('#cf-x').min = -3; $('#cr-x').max = $('#cf-x').max = G.L + 3; $('#cr-y').min = $('#cf-y').min = -3; $('#cr-y').max = $('#cf-y').max = G.W + 3;
+  CAM_FIELDS.forEach(([key]) => { for (const id of ['#cr-' + key, '#cf-' + key]) { const el = $(id); if (document.activeElement !== el) el.value = c[key]; } });
+}
+
+function addCam(x, y, from) {
+  if (S.cams.length >= MAX_CAMS) return;
+  const base = from || { z: 3, pan: 90, tilt: 0, roll: 0, f: S.lens.f0, role: 'top' };
+  const c = { id: S.nextId++, x: x ?? round(G.L / 2, 2), y: y ?? round(G.W / 2, 2), z: base.z, pan: base.pan, tilt: base.tilt, roll: base.roll || 0, f: base.f, name: '', role: base.role || 'side' };
+  S.cams.push(c); S.sel = c.id; schedule(true);
+}
+$('#addCam').addEventListener('click', () => addCam());
+$('#dup').addEventListener('click', () => { const c = selCam(); if (c) addCam(round(clamp(c.x + 1.5, 0, G.L), 2), round(clamp(c.y - 1.5, 0, G.W), 2), c); });
+$('#nadir').addEventListener('click', () => { const c = selCam(); if (c) { c.tilt = 0; c.roll = 0; schedule(true); } });
+$('#wide').addEventListener('click', () => { const c = selCam(); if (c) { c.f = S.lens.f0; schedule(true); } });
+function removeSel() {
+  const i = S.cams.findIndex(c => c.id === S.sel); if (i < 0) return;
+  S.cams.splice(i, 1); S.sel = (S.cams[i] || S.cams[i - 1])?.id ?? null; schedule(true);
+}
+$('#del').addEventListener('click', removeSel);
+$('#camName').addEventListener('input', e => { const c = selCam(); if (c) { c.name = e.target.value.trim(); schedule(); } });
+$('#camName').addEventListener('change', () => schedule(true));
+$('#camRole').addEventListener('change', e => { const c = selCam(); if (c) { c.role = e.target.value; schedule(true); } });
+$('#camName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+
+/* two-step confirm for actions that replace work */
+function armed(btn, text, fn) {
+  const orig = btn.textContent; let t = null;
+  btn.addEventListener('click', () => {
+    if (btn.classList.contains('armed')) { clearTimeout(t); btn.classList.remove('armed'); btn.textContent = orig; fn(); return; }
+    btn.classList.add('armed'); btn.textContent = typeof text === 'function' ? text() : text;
+    t = setTimeout(() => { btn.classList.remove('armed'); btn.textContent = orig; }, 3500);
+  });
+}
+armed($('#tile'), () => `Replace ${S.cams.length} cameras?`, () => { paperLayout(); schedule(true); });
+armed($('#resetAll'), 'Click again to reset', () => { S = DEFAULTS(); paperLayout(); syncSettings(); resetOrbit(); schedule(true); msg('Defaults restored.'); });
+
+/* settings fields */
+const PEN_FIELDS = [
+  ['pen', 'length', 'Length (x)', 'ft', 1, 100, 0.25],
+  ['pen', 'width', 'Width (y)', 'ft', 1, 100, 0.25],
+  ['pen', 'fence', 'Fence height', 'ft', 0.25, 6, 0.05]];
+const EQUIP_FIELDS = [
+  ['equip', 'feedX', 'Feeder x', 'ft', -10, 100, 0.05],
+  ['equip', 'feedY', 'Feeder y', 'ft', -10, 100, 0.05],
+  ['equip', 'panDia', 'Pan diameter', 'ft', 0.25, 5, 0.01],
+  ['equip', 'panElev', 'Pan above floor', 'ft', 0, 6, 0.05],
+  ['equip', 'panHt', 'Pan depth', 'ft', 0.05, 2, 0.01],
+  ['equip', 'coneHt', 'Cone height', 'ft', 0.05, 4, 0.05],
+  ['equip', 'drinkY', 'Drinker line y', 'ft', -10, 100, 0.05],
+  ['equip', 'elev', 'Drinker above floor', 'ft', 0, 6, 0.05],
+  ['equip', 'drinkX0', 'Drinker from x', 'ft', -10, 100, 0.05],
+  ['equip', 'drinkX1', 'Drinker to x', 'ft', -10, 100, 0.05],
+  ['equip', 'nipples', 'Nipples', '', 0, 100, 1],
+  ['equip', 'nippleSpacing', 'Nipple spacing', 'ft', 0.1, 5, 0.01]];
+const FRAME_FIELDS = [
+  ['frame', 'spacing', 'Grid spacing', 'ft', 0.25, 10, 0.25],
+  ['frame', 'headIn', 'Nail head size', 'in', 0.1, 6, 0.05],
+  ['frame', 'minMarkers', 'Markers per camera', '', 3, 100, 1]];
+const fieldHTML = ([sec, k, l, u, a, b, s]) => `<div class="kv"><label for="s-${sec}-${k}">${l}</label><span class="num"><input type="number" id="s-${sec}-${k}" min="${a}" max="${b}" step="${s}"><i>${u}</i></span></div>`;
+$('#penFields').innerHTML = PEN_FIELDS.map(fieldHTML).join('');
+$('#equipFields').innerHTML = EQUIP_FIELDS.map(fieldHTML).join('');
+$('#frameFields').innerHTML = FRAME_FIELDS.map(fieldHTML).join('');
+const ALL_FIELDS = [...PEN_FIELDS, ...EQUIP_FIELDS, ...FRAME_FIELDS];
+ALL_FIELDS.forEach(([sec, k, , , a, b]) => {
+  const el = $(`#s-${sec}-${k}`);
+  el.addEventListener('change', () => {
+    let v = el.value === '' || !isFinite(+el.value) ? S[sec][k] : clamp(+el.value, a, b);
+    if (['nipples', 'minMarkers'].includes(k)) v = Math.round(v);
+    S[sec][k] = v; el.value = v;
+    schedule(true);
+  });
+});
+const bindNum = (id, set, get) => { const el = $(id); el.addEventListener('change', () => { set(+el.value); el.value = get(); schedule(true); }); };
+bindNum('#lensH', v => S.lens.H = clamp(v || 105, 20, 170), () => S.lens.H);
+bindNum('#lensD', v => S.lens.D = clamp(v || 123, 20, 179), () => S.lens.D);
+$('#lensV').addEventListener('change', e => { const v = +e.target.value; S.lens.V = e.target.value === '' || !(v > 0) ? null : clamp(v, 10, 170); e.target.value = S.lens.V ?? ''; schedule(true); });
+const clampZoom = () => S.cams.forEach(c => c.f = clamp(c.f, S.lens.f0, Math.max(S.lens.f0, S.lens.f1)));
+bindNum('#lensF0', v => { S.lens.f0 = clamp(v || 2.7, 1, 50); clampZoom(); }, () => S.lens.f0);
+bindNum('#lensF1', v => { S.lens.f1 = clamp(v || 13.5, S.lens.f0, 100); clampZoom(); }, () => S.lens.f1);
+bindNum('#lensHt', v => S.lens.Ht = clamp(v || 31, 1, S.lens.H), () => S.lens.Ht);
+bindNum('#lensVt', v => S.lens.Vt = clamp(v || 17, 1, 170), () => S.lens.Vt);
+bindNum('#lensRange', v => S.lens.range = clamp(v || 40, 5, 200), () => S.lens.range);
+bindNum('#evalZ', v => S.evalZ = clamp(v || 0, 0, 3), () => S.evalZ);
+$('#lensModel').addEventListener('change', e => { S.lens.model = e.target.value; schedule(true); });
+$('#res').addEventListener('change', e => { S.res = +e.target.value; schedule(true); });
+$('#occFeeders').addEventListener('change', e => { S.equip.occFeeders = e.target.checked; schedule(true); });
+$('#occPipes').addEventListener('change', e => { S.equip.occPipes = e.target.checked; schedule(true); });
+
+$('#frameShow').addEventListener('change', e => { S.frame.show = e.target.checked; schedule(true); });
+$('#frameEdge').addEventListener('change', e => { S.frame.edge = e.target.checked; schedule(true); });
+function syncSettings() {
+  $('#frameShow').checked = S.frame.show; $('#frameEdge').checked = !!S.frame.edge;
+  ALL_FIELDS.forEach(([sec, k]) => { const el = $(`#s-${sec}-${k}`); if (document.activeElement !== el) el.value = S[sec][k]; });
+  $('#lensH').value = S.lens.H; $('#lensF0').value = S.lens.f0; $('#lensF1').value = S.lens.f1; $('#lensHt').value = S.lens.Ht; $('#lensVt').value = S.lens.Vt; $('#lensV').value = S.lens.V ?? ''; $('#lensD').value = S.lens.D; $('#lensRange').value = S.lens.range;
+  $('#lensModel').value = S.lens.model; $('#evalZ').value = S.evalZ; $('#res').value = String(S.res);
+  $('#occFeeders').checked = S.equip.occFeeders; $('#occPipes').checked = S.equip.occPipes;
+}
+function diagOf(Ln) {
+  if (Ln.model === 'calibrated') return Ln.D;
+  return Ln.model === 'equidistant' ? Math.hypot(Ln.H, Ln.V) : 2 * Math.atan(Math.hypot(Ln.tH, Ln.tV)) / DEG;
+}
+function renderDerived() {
+  const h = 3 - S.evalZ;   // the paper's top cameras hang 3 ft up
+  const bad = LN.model !== 'calibrated' && !(S.lens.V > 0) && LN.D <= LN.H;
+  $('#lensDerived').innerHTML = LN.model === 'calibrated' ?
+    `Calibrated at ${S.lens.f0} mm, scaled to 1920 × 1080: <b>${LN.H.toFixed(1)}° × ${LN.V.toFixed(1)}°</b>, diagonal <b>${LN.D.toFixed(1)}°</b><br>` +
+    `The FOV fields above are not used at ${S.lens.f0} mm. Zooming in narrows toward the full-zoom values.<br>` +
+    `At full zoom (${S.lens.f1} mm): <b>${zoomed(LN, S.lens.f1).H.toFixed(0)}° × ${zoomed(LN, S.lens.f1).V.toFixed(0)}°</b><br>Pointing straight down from 3′: <b>${(2 * h * LN.tH).toFixed(1)} × ${(2 * h * Math.tan(LN.hV)).toFixed(1)} ft</b> on the ${S.evalZ ? 'measurement plane' : 'floor'}, ` +
+    `<b>${(kbR(Math.atan(1 / 12 / h)) / 1).toFixed(1)} px/in</b> straight below` :
+    bad ? '<span style="color:var(--crit)">Diagonal FOV must be larger than horizontal FOV.</span>' :
+    `${S.lens.V > 0 ? '' : `Vertical FOV <b>${LN.V.toFixed(1)}°</b> derived from the diagonal<br>`}` +
+    `Diagonal implied by H and V with this projection: <b>${diagOf(LN).toFixed(1)}°</b> (spec ${S.lens.D}°)<br>` +
+    `At full zoom (${S.lens.f1} mm): <b>${zoomed(LN, S.lens.f1).H.toFixed(0)}° × ${zoomed(LN, S.lens.f1).V.toFixed(0)}°</b><br>Pointing straight down from 3′: <b>${(2 * h * LN.tH).toFixed(1)} × ${(2 * h * Math.tan(LN.hV)).toFixed(1)} ft</b> on the ${S.evalZ ? 'measurement plane' : 'floor'}`;
+  const e = S.equip, ff = G.feeders[0], dl = G.pipes[0];
+  const fr = S.frame;
+  if (!fr.show) $('#frameDerived').innerHTML = 'Markers hidden.';
+  else {
+    const okN = R.camMk.filter(m => m.ok).length;
+    $('#frameDerived').innerHTML = `<b>${G.markers.length}</b> markers on a ${fmtFt(fr.spacing)} grid${fr.edge ? ', fence line included' : ', inside the fence'}<br>` +
+      `${R.mkSeen} seen · ${R.mkShared} seen by 2+ cameras · ${okN} of ${S.cams.length} cameras can be calibrated` +
+      (R.camMk.some(m => !m.ok) ? '<br>' + B.map((b, k) => R.camMk[k].ok ? '' : `<span style="color:var(--crit)">${esc(camName(b.cam))} ${R.camMk[k].why}.</span>`).filter(Boolean).join('<br>') : '') +
+      (G.markers.some(m => !m.cams.length) ? `<br>Not seen by any camera: ${G.markers.filter(m => !m.cams.length).map(m => m.id).join(' ')}` : '');
+  }
+  const inPen = (x, y) => x >= 0 && y >= 0 && x <= G.L && y <= G.W;
+  $('#penDerived').innerHTML = `Pen <b>${fmtFt(G.L)} × ${fmtFt(G.W)}</b>, fence ${fmtFt(S.pen.fence)}<br>` +
+    `Feeder pan <b>${fmtIn(e.panDia)}</b> at x ${fmtFt(ff.x)}, y ${fmtFt(ff.y)}, ${fmtFt(e.panElev)} up<br>` +
+    `Drinker line y ${fmtFt(dl.y)}, x ${fmtFt(dl.x0)} → ${fmtFt(dl.x1)}, ${fmtFt(e.elev)} up · ${e.nipples} nipples over ${fmtFt(Math.max(0, G.span))}` +
+    (!inPen(ff.x, ff.y) ? '<br><span style="color:var(--crit)">The feeder is outside the pen.</span>' : '') +
+    (!inPen(dl.x0, dl.y) || !inPen(dl.x1, dl.y) ? '<br><span style="color:var(--crit)">The drinker line runs outside the pen.</span>' : '') +
+    (G.span > dl.x1 - dl.x0 + 1e-6 ? '<br><span style="color:var(--crit)">The nipples spread past the ends of the drinker line.</span>' : '');
+}
+
+/* layout file */
+function exportObj() {
+  return { units: 'ft', origin: 'bottom-left corner (0,0)',
+    axes: 'x = along the pen (6 ft), y = across the pen (4 ft); heights above the floor',
+    angles: 'straight down at tilt = roll = 0. pan = heading of the image y axis, degrees CCW from +x; tilt = signed turn about the image x axis (view swings toward image +y); roll = signed turn about the image y axis (view swings toward image +x)',
+    pen: S.pen, equip: S.equip, lens: { ...S.lens, V_used: round(LN.V, 2), calibration: LN.model === 'calibrated' ? { model: 'kannala-brandt', f_px: CAL.f, k: CAL.k, width: CAL.W, height: CAL.Hpx, principal_point: 'image centre' } : undefined }, evalZ: S.evalZ, res: S.res,
+    cams: S.cams.map(c => ({ id: c.id, name: c.name, role: c.role, x: c.x, y: c.y, z: c.z, pan: c.pan, tilt: c.tilt, roll: c.roll, f: c.f })),
+    frame: S.frame,
+    objects: S.objects,
+    markers: G.markers.map(m => ({ id: m.id, x: round(m.x, 4), y: round(m.y, 4), seen_by: m.cams })) };
+}
+function msg(t, err) { const m = $('#jsonMsg'); m.textContent = t; m.classList.toggle('err', !!err); }
+$('#copyJson').addEventListener('click', async () => {
+  const ta = $('#json');
+  try { await navigator.clipboard.writeText(ta.value); msg('Copied to clipboard.'); }
+  catch (e) { ta.focus(); ta.select(); msg('Text selected. Press Ctrl+C to copy.'); }
+});
+$('#loadJson').addEventListener('click', () => {
+  try {
+    const o = JSON.parse($('#json').value); if (!o || !Array.isArray(o.cams)) throw new Error('missing a "cams" list');
+    S = mergeState(DEFAULTS(), o); syncSettings(); schedule(true); msg(`Loaded ${S.cams.length} cameras.`);
+  } catch (e) { msg(`Couldn't load that text: ${e.message}. Paste a layout copied from this tool.`, true); }
+});
+let inFrame = true; try { inFrame = window.self !== window.top; } catch (e) {}
+/* This page's markup with the current layout built in as JSON, ahead of the main script. */
+function htmlWithLayout() {
+  const json = JSON.stringify({ stamp: new Date().toISOString(), state: S }).replace(/</g, '\\u003c');
+  // the main script's opening, split so this line can't match itself
+  const i = PAGE_SRC.indexOf('<scr' + 'ipt>\n(() => {');
+  return PAGE_SRC.slice(0, i) + '<scr' + 'ipt type="application/json" id="embeddedLayout">' + json + '<\/script>\n' + PAGE_SRC.slice(i);
+}
+/* Plain-text installation guide: cameras and markers, in feet and inches. */
+function guideText() {
+  const fi = v => { const q = Math.round(Math.abs(v) * 48) / 4, f = Math.floor(q / 12), i = q - f * 12; return `${v < -1e-9 ? '-' : ''}${f}' ${+i.toFixed(2)}"`; };
+  const pad = (t, n) => String(t).padEnd(n), lpad = (t, n) => String(t).padStart(n);
+  const out = [], P = t => out.push(t);
+  P('BROILERTRACK PEN - CAMERA AND MARKER INSTALLATION'); P('');
+  P(`Pen ${fi(G.L)} (x) by ${fi(G.W)} (y), fence ${fi(S.pen.fence)}. Origin (0, 0) at the bottom-left corner of the plan; heights above the floor.`);
+  P(`Feeder pan centre: x ${fi(G.feeders[0].x)}, y ${fi(G.feeders[0].y)}. Drinker line: y ${fi(G.pipes[0].y)}, x ${fi(G.pipes[0].x0)} to ${fi(G.pipes[0].x1)}, ${fi(S.equip.elev)} up.`);
+  P(''); P('Angles: all cameras start pointing straight down. Pan = which way the top of the image faces (degrees counter-clockwise from +x: 0 = +x, 90 = +y, 180 = -x, -90 = -y).');
+  P('Tilt + swings the view toward the image top; roll + swings it toward the image right. Zoom 2.7 mm.'); P('');
+  P(`${pad('#', 3)}${pad('Name', 16)}${pad('View', 6)}${lpad('x', 10)}${lpad('y', 10)}${lpad('Height', 10)}${lpad('Pan', 6)}${lpad('Tilt', 6)}${lpad('Roll', 6)}   Lens axis meets floor at`);
+  B.forEach(b => {
+    const c = b.cam, s = b.F[2] < -1e-6 ? (c.z - S.evalZ) / -b.F[2] : null;
+    const aim = s === null ? 'above the horizon' : `x ${fi(c.x + b.F[0] * s)}, y ${fi(c.y + b.F[1] * s)}`;
+    P(`${pad(c.id, 3)}${pad(camName(c), 16)}${pad(c.role === 'top' ? 'top' : 'side', 6)}${lpad(fi(c.x), 10)}${lpad(fi(c.y), 10)}${lpad(fi(c.z), 10)}${lpad(c.pan, 6)}${lpad(c.tilt, 6)}${lpad(c.roll, 6)}   ${aim}`);
+  });
+  if (G.markers.length) {
+    P(''); P(`Floor markers (${G.markers.length}, ${fi(S.frame.spacing)} grid):`);
+    G.markers.forEach(m => P(`  ${pad(m.id, 12)} x ${pad(fi(m.x), 9)} y ${pad(fi(m.y), 9)} seen by ${m.cams.length ? m.cams.join(', ') : 'none'}`));
+  }
+  P(''); P(`Coverage: ${R.fourPct.toFixed(1)}% of the floor seen by ${TARGET}+ cameras, ${R.topPct.toFixed(1)}% by a top camera; ${R.camMk.filter(m => m.ok).length} of ${S.cams.length} cameras can be calibrated.`);
+  return out.join('\n');
+}
+$('#guideBtn').addEventListener('click', async () => {
+  const ta = $('#guideOut'); ta.value = guideText(); ta.hidden = false; ta.style.minHeight = '260px';
+  try { await navigator.clipboard.writeText(ta.value); msg('Installation text copied, and shown below.'); }
+  catch (e) { ta.focus(); ta.select(); msg('Installation text shown below and selected. Press Ctrl+C to copy.'); }
+});
+$('#dlHtml').addEventListener('click', () => {
+  if (inFrame) { msg('Saving files is blocked in this viewer. Open the .html file from your computer and click this button there.', true); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([htmlWithLayout()], { type: 'text/html' }));
+  a.download = 'broilertrack_layout.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  msg('Saved broilertrack_layout.html with this layout built in. Send that file.');
+});
+if (!inFrame) {
+  $('#dlJson').hidden = false;
+  $('#dlJson').addEventListener('click', () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(exportObj(), null, 2)], { type: 'application/json' }));
+    a.download = 'pen_camera_layout.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+}
+
+/* keyboard */
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const c = selCam(), st = e.shiftKey ? 0.1 : 0.5;
+  const mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[e.key];
+  if (e.key === 'n' || e.key === 'N') { addCam(); return; }
+  if (!c) return;
+  if (mv) { c.x = round(clamp(c.x + mv[0], -3, G.L + 3), 2); c.y = round(clamp(c.y + mv[1], -3, G.W + 3), 2); }
+  else if (e.key === '[' || e.key === ']') c.pan = ((c.pan + (e.key === ']' ? 5 : -5) + 540) % 360) - 180;
+  else if (e.key === '-' || e.key === '=') c.tilt = clamp(c.tilt + (e.key === '=' ? 5 : -5), -85, 85);
+  else if (e.key === ',' || e.key === '.') c.roll = clamp(c.roll + (e.key === '.' ? 5 : -5), -85, 85);
+  else if (e.key === 'Delete') { removeSel(); e.preventDefault(); return; }
+  else return;
+  e.preventDefault(); schedule(true);
+});
+
+/* ------------------------------------------------------- objects (3D) */
+/* One group per object, centred on its floor position, turned by rot.
+   real = true gives the shaded materials used in the camera view. */
+function objectMesh(o, real) {
+  const g = new THREE.Group(), M = (hex, basic) => real && !basic ? new THREE.MeshLambertMaterial({ color: hex }) : new THREE.MeshBasicMaterial({ color: hex });
+  const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
+  const sel = o.id === S.selObj && !real;
+  if (o.type === 'bird') {
+    const body = real ? 0xEEE8DC : col3(sel ? T.accent : T.ink2);
+    add(new THREE.SphereGeometry(0.5, 20, 14), M(body), 0, 0, o.h * 0.45, o.l, o.w, o.h * 0.7);
+    add(new THREE.SphereGeometry(o.w * 0.26, 14, 10), M(body), o.l * 0.42, 0, o.h * 0.82);
+    if (real) {
+      add(new THREE.BoxGeometry(o.w * 0.08, o.w * 0.06, o.w * 0.18), M(0xC8332B), o.l * 0.44, 0, o.h * 0.82 + o.w * 0.3);
+      add(new THREE.ConeGeometry(o.w * 0.06, o.w * 0.18, 8), M(0xE0A23A), o.l * 0.42 + o.w * 0.3, 0, o.h * 0.8).rotation.z = -Math.PI / 2;
+    }
+  } else if (o.type === 'tray') {
+    add(new THREE.BoxGeometry(o.l, o.w, o.h), M(real ? 0x8E9294 : col3(sel ? T.accent : T.ink2)), 0, 0, o.h / 2);
+    if (real) add(new THREE.PlaneGeometry(o.l - 0.12, o.w - 0.12), M(0x8C7A55), 0, 0, o.h + 0.005);
+  } else if (o.type === 'box') {
+    add(new THREE.BoxGeometry(o.l, o.w, o.h), M(real ? 0xB48A5A : col3(sel ? T.accent : T.wood)), 0, 0, o.h / 2);
+  } else {
+    const r = Math.min(o.l, o.w) / 2;
+    add(new THREE.CylinderGeometry(r * 0.8, r * 0.7, o.h * 0.86, 18), M(real ? 0x3B4A63 : col3(sel ? T.accent : T.ink2)), 0, 0, o.h * 0.43).rotation.x = Math.PI / 2;
+    add(new THREE.SphereGeometry(o.h * 0.065, 16, 12), M(real ? 0xD9B38C : col3(sel ? T.accent : T.ink2)), 0, 0, o.h * 0.93);
+  }
+  g.position.set(o.x, o.y, 0); g.rotation.z = o.rot * DEG;
+  return g;
+}
+
+/* --------------------------------------------------------- camera view */
+/* The selected camera's image, simulated. The world is drawn with an ordinary
+   pinhole camera wide enough to cover the whole lens field, then a full-screen
+   pass bends it into the lens's real projection: for every output pixel it
+   finds the ray angle (inverting the calibrated r(θ) by Newton steps) and
+   samples the pinhole render along that ray. Output is 1920 × 1080 at 16:9. */
+const VW = { tab: 'overview', ok: false };
+let vRenderer, vScene, vWorld, vCam, vRT, vQuad, vQuadCam, vQuadScene;
+const keepTex = new Map(), kept = new WeakSet();   // cached textures that outlive a rebuild
+const viewWrap = $('#viewWrap');
+function shavingsTexture() {
+  if (keepTex.has('shavings')) return keepTex.get('shavings');
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#C6A572'; x.fillRect(0, 0, 256, 256);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2600; i++) {
+    const l = 2 + rnd() * 7, a = rnd() * Math.PI, px = rnd() * 256, py = rnd() * 256, sh = rnd();
+    x.strokeStyle = sh < 0.5 ? `rgba(240,218,170,${0.35 + rnd() * 0.4})` : `rgba(120,88,48,${0.2 + rnd() * 0.35})`;
+    x.lineWidth = 0.8 + rnd() * 1.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; kept.add(t); keepTex.set('shavings', t); return t;
+}
+/* ArUco-style tag: black border and a 4 × 4 bit pattern taken from the marker id.
+   It stands in for the look and scale of a tag; it is not a real dictionary code. */
+function tagTexture(id) {
+  if (keepTex.has(id)) return keepTex.get(id);
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  let h = 2166136261; for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#000'; x.fillRect(4, 4, 56, 56);
+  for (let i = 0; i < 16; i++) if ((h >> i) & 1) { x.fillStyle = '#fff'; x.fillRect(4 + 9.33 * (1 + i % 4), 4 + 9.33 * (1 + (i >> 2)), 9.34, 9.34); }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; kept.add(t); keepTex.set(id, t); return t;
+}
+const SIM = { ok: false, dirty: true };
+let gRenderer, gRT;
+function initSim() {
+  if (SIM.ok || !V3.ok) return SIM.ok;
+  vScene = new THREE.Scene(); vScene.background = new THREE.Color(0x1A1C1B);
+  vScene.add(new THREE.HemisphereLight(0xFFFFFF, 0x6E6250, 0.8));
+  const sun = new THREE.DirectionalLight(0xFFFFFF, 0.5); sun.position.set(2, 3, 10); vScene.add(sun);
+  vWorld = new THREE.Group(); vScene.add(vWorld);
+  vCam = new THREE.PerspectiveCamera(60, 16 / 9, 0.05, 300);
+  const rtOpt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+  vRT = new THREE.WebGLRenderTarget(2048, 1152, rtOpt); gRT = new THREE.WebGLRenderTarget(800, 450, rtOpt);
+  vQuadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); vQuadScene = new THREE.Scene();
+  vQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { tScene: { value: vRT.texture }, mode: { value: 0 }, halfPx: { value: new THREE.Vector2(CAL.W / 2, CAL.Hpx / 2) }, T: { value: new THREE.Vector2(1, 1) },
+                f: { value: 1 }, k: { value: new THREE.Vector4() }, hAng: { value: new THREE.Vector2(1, 1) }, tAng: { value: new THREE.Vector2(1, 1) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D tScene; uniform int mode; uniform vec2 halfPx; uniform vec2 T; uniform float f; uniform vec4 k; uniform vec2 hAng; uniform vec2 tAng;
+      varying vec2 vUv;
+      void main(){
+        vec2 d = (vUv - 0.5) * 2.0 * halfPx; vec2 n;
+        if (mode == 0) {
+          float r = length(d), th = r / f;
+          for (int i = 0; i < 8; i++) { float t2 = th * th;
+            float g = f * th * (1.0 + t2 * (k.x + t2 * (k.y + t2 * (k.z + t2 * k.w)))) - r;
+            float dg = f * (1.0 + t2 * (3.0 * k.x + t2 * (5.0 * k.y + t2 * (7.0 * k.z + t2 * 9.0 * k.w))));
+            th -= g / dg; }
+          n = r > 0.0 ? d / r * tan(th) : vec2(0.0);
+        } else if (mode == 1) { vec2 a = d / halfPx * hAng; float th = length(a); n = th > 0.0 ? a / th * tan(th) : vec2(0.0); }
+        else { n = d / halfPx * tAng; }
+        vec2 uv = 0.5 + 0.5 * n / T;
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+        gl_FragColor = texture2D(tScene, uv);
+      }`, depthTest: false, depthWrite: false }));
+  vQuadScene.add(vQuad);
+  SIM.ok = true; return true;
+}
+function makeRenderer(wrap, msg) {
+  try { const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(window.devicePixelRatio || 1); wrap.appendChild(r.domElement); return r; }
+  catch (e) { wrap.insertAdjacentHTML('beforeend', `<div class="nogl">${msg}</div>`); return null; }
+}
+function initView() {
+  if (VW.ok) return true;
+  if (!initSim() || !(vRenderer = makeRenderer(viewWrap, 'This browser could not start another WebGL view.'))) return false;
+  new ResizeObserver(() => renderView()).observe(viewWrap);
+  VW.ok = true; return true;
+}
+function ensureWorld() { if (SIM.dirty) { buildWorld(); SIM.dirty = false; } }
+/* Point the pinhole camera along camera c and load its lens into the remap shader.
+   Returns the pinhole image's aspect ratio (it must cover the lens's whole field). */
+function aimSim(c, b) {
+  const hw = CAL.W / 2, hh = CAL.Hpx / 2;
+  const Ln = b.Ln, u = vQuad.material.uniforms, mode = Ln.model === 'calibrated' ? 0 : Ln.model === 'equidistant' ? 1 : 2;
+  const ray = (dx, dy) => {
+    if (mode === 0) { const rr = Math.hypot(dx, dy), t = Math.tan(kbTheta(rr)); return rr ? [dx / rr * t, dy / rr * t] : [0, 0]; }
+    if (mode === 1) { const ax = dx / hw * Ln.hH, ay = dy / hh * Ln.hV, th = Math.hypot(ax, ay), t = Math.tan(th); return th ? [ax / th * t, ay / th * t] : [0, 0]; }
+    return [dx / hw * Ln.tH, dy / hh * Ln.tV];
+  };
+  let Tx = 0, Ty = 0;
+  for (let i = 0; i <= 64; i++) {
+    const a = -1 + i / 32;
+    for (const [dx, dy] of [[a * hw, hh], [a * hw, -hh], [hw, a * hh], [-hw, a * hh]]) { const n = ray(dx, dy); Tx = Math.max(Tx, Math.abs(n[0])); Ty = Math.max(Ty, Math.abs(n[1])); }
+  }
+  Tx *= 1.01; Ty *= 1.01;
+  vCam.fov = 2 * Math.atan(Ty) / DEG; vCam.aspect = Tx / Ty; vCam.updateProjectionMatrix();
+  vCam.position.set(c.x, c.y, c.z);
+  vCam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...b.R), new THREE.Vector3(...b.U), new THREE.Vector3(-b.F[0], -b.F[1], -b.F[2])));
+  u.mode.value = mode; u.T.value.set(Tx, Ty); u.f.value = CAL.f; u.k.value.set(...CAL.k);
+  u.hAng.value.set(Ln.hH, Ln.hV); u.tAng.value.set(Ln.tH, Ln.tV);
+  return Tx / Ty;
+}
+/* Draw camera c's simulated image into the viewport (x, y, w, h) of renderer rend,
+   in CSS pixels with y measured from the bottom. The render target keeps its own
+   full-size viewport: setViewport during that pass would be scaled by the screen's
+   pixel ratio and crop the scene on high-DPI displays. */
+function simDraw(rend, rt, rtW, x, y, w, h, c, b) {
+  const rtH = Math.max(1, Math.round(rtW / aimSim(c, b)));
+  if (rt.width !== rtW || rt.height !== rtH) rt.setSize(rtW, rtH);
+  vQuad.material.uniforms.tScene.value = rt.texture;
+  rend.autoClear = true; rend.setRenderTarget(rt); rend.render(vScene, vCam); rend.setRenderTarget(null);
+  rend.autoClear = false; rend.setViewport(x, y, w, h); rend.render(vQuadScene, vQuadCam); rend.autoClear = true;
+}
+function clearCanvas(rend, W, H) {
+  rend.setRenderTarget(null); rend.setViewport(0, 0, W, H); rend.setClearColor(col3(T.plan)); rend.clear();
+}
+function renderView() {
+  if (VW.tab !== 'view' || !VW.ok) return;
+  ensureWorld();
+  const r = viewWrap.getBoundingClientRect(), Wc = Math.max(1, r.width), Hc = Math.max(1, r.height);
+  vRenderer.setSize(Wc, Hc, false); clearCanvas(vRenderer, Wc, Hc);
+  const c = selCam(), info = $('#viewInfo');
+  if (!c) { info.textContent = 'Select a camera'; return; }
+  const k = S.cams.indexOf(c), b = B[k];
+  const vw = Math.min(Wc, Hc * 16 / 9), vh = vw * 9 / 16;
+  simDraw(vRenderer, vRT, 2400, (Wc - vw) / 2, (Hc - vh) / 2, vw, vh, c, b);
+  info.textContent = `${camName(c)} · ${b.Ln.H.toFixed(0)}° × ${b.Ln.V.toFixed(0)}° · ${pxPerIn(b, c.x, c.y, 0).toFixed(0)} px/in on the floor below`;
+}
+
+/* All-cameras grid: 4 × 4 slots of 16:9 views, filled in camera-list order. */
+const gridWrap = $('#gridWrap'), gridOv = $('#gridOverlay');
+let gridTiles = [], gridT = null;
+function initGrid() {
+  if (gRenderer) return true;
+  if (!initSim() || !(gRenderer = makeRenderer(gridWrap, 'This browser could not start the camera grid.'))) return false;
+  new ResizeObserver(() => requestGrid(30)).observe(gridWrap);
+  return true;
+}
+function requestGrid(delay = 90) { clearTimeout(gridT); gridT = setTimeout(renderGrid, delay); }
+function gridLayout(W, H) {
+  const gap = 6, nc = 3, nr = 2;
+  let tw = (W - gap * (nc + 1)) / nc, th = tw * 9 / 16;
+  if (th * nr + gap * (nr + 1) > H) { th = (H - gap * (nr + 1)) / nr; tw = th * 16 / 9; }
+  const ox = (W - (tw * nc + gap * (nc - 1))) / 2, oy = (H - (th * nr + gap * (nr - 1))) / 2;
+  return Array.from({ length: nc * nr }, (_, i) => ({ x: ox + (i % nc) * (tw + gap), y: oy + Math.floor(i / nc) * (th + gap), w: tw, h: th }));
+}
+function renderGrid() {
+  if (!initGrid()) return;
+  ensureWorld();
+  const r = gridWrap.getBoundingClientRect(), W = Math.max(1, r.width), H = Math.max(1, r.height), dpr = window.devicePixelRatio || 1;
+  gRenderer.setSize(W, H, false); clearCanvas(gRenderer, W, H);   // CSS keeps the canvas at 100%, like the overlay
+  gridTiles = gridLayout(W, H);
+  const rtW = Math.round(clamp(gridTiles[0].w * dpr * 1.6, 320, 1280));
+  gridTiles.forEach((t, i) => { const c = S.cams[i]; if (c && B[i]) simDraw(gRenderer, gRT, rtW, t.x, H - t.y - t.h, t.w, t.h, c, B[i]); });
+  // labels and slot outlines on a 2D canvas above the WebGL one
+  gridOv.width = Math.round(W * dpr); gridOv.height = Math.round(H * dpr);
+  const ctx = gridOv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const showMk = G.markers.length > 0;
+  gridTiles.forEach((t, i) => {
+    const c = S.cams[i];
+    if (!c) {
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = T.rule; ctx.lineWidth = 1; ctx.strokeRect(t.x + .5, t.y + .5, t.w - 1, t.h - 1); ctx.setLineDash([]);
+      ctx.fillStyle = T.muted; ctx.font = '500 10.5px "IBM Plex Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`${i + 1} · empty`, t.x + t.w / 2, t.y + t.h / 2); return;
+    }
+    const sel = c.id === S.sel;
+    ctx.strokeStyle = sel ? T.accent : T.rule; ctx.lineWidth = sel ? 3 : 1;
+    ctx.strokeRect(t.x + (sel ? 1.5 : .5), t.y + (sel ? 1.5 : .5), t.w - (sel ? 3 : 1), t.h - (sel ? 3 : 1));
+    ctx.font = '600 11px Barlow, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const text = `${i + 1} · ${camName(c)} · ${c.role === 'top' ? 'top' : 'side'}`, maxW = t.w - 24;
+    let label = text; while (ctx.measureText(label).width > maxW && label.length > 4) label = label.slice(0, -2) + '…';
+    const lw = ctx.measureText(label).width + (showMk ? 18 : 10);
+    ctx.fillStyle = sel ? T.accent : 'rgba(0,0,0,0.62)'; ctx.fillRect(t.x + 4, t.y + 4, lw, 17);
+    ctx.fillStyle = sel ? T.accentInk : '#FFFFFF'; ctx.fillText(label, t.x + 9, t.y + 13);
+    if (showMk) {   // calibratable status for this camera
+      const ok = R.camMk[i] && R.camMk[i].ok;
+      ctx.fillStyle = ok ? T.good : T.crit; ctx.beginPath(); ctx.arc(t.x + lw - 3, t.y + 12.5, 3.5, 0, 7); ctx.fill();
+    }
+  });
+  $('#gridInfo').textContent = `${S.cams.length} of ${MAX_CAMS} slots used`;
+}
+function tileAt(e) {
+  const r = gridOv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const i = gridTiles.findIndex(t => x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h);
+  return i >= 0 ? S.cams[i] || null : null;
+}
+gridOv.addEventListener('click', e => { const c = tileAt(e); if (c) { S.sel = c.id; schedule(); } });
+gridOv.addEventListener('dblclick', e => { const c = tileAt(e); if (c) { S.sel = c.id; setTab('view'); schedule(); } });
+gridOv.addEventListener('mousemove', e => { gridOv.style.cursor = tileAt(e) ? 'pointer' : 'default'; });
+function disposeWorld() {
+  vWorld.children.slice().forEach(ch => { vWorld.remove(ch); ch.traverse(n => { n.geometry && n.geometry.dispose(); if (n.material) { if (n.material.map && !kept.has(n.material.map)) n.material.map.dispose(); n.material.dispose(); } }); });
+}
+function buildWorld() {
+  disposeWorld();
+  const { L, W } = G, add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); vWorld.add(m); return m; };
+  const lam = hex => new THREE.MeshLambertMaterial({ color: hex });
+  // concrete around the pen, bedding inside it
+  add(new THREE.PlaneGeometry(L + 60, W + 60), lam(0x8A8A84), L / 2, W / 2, -0.02);
+  const sh = shavingsTexture().clone(); sh.needsUpdate = true; sh.repeat.set(L / 3, W / 3);
+  add(new THREE.PlaneGeometry(L, W), new THREE.MeshLambertMaterial({ map: sh }), L / 2, W / 2, 0);
+  // fence: 3 ft wire panels with a pipe top rail
+  const fenceH = S.pen.fence, wire = new THREE.MeshLambertMaterial({ color: 0x3A3A3A, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+  [[L / 2, 0, L, 0], [L / 2, W, L, 0], [0, W / 2, W, 1], [L, W / 2, W, 1]].forEach(([x, y, len, side]) => {
+    const m = add(new THREE.PlaneGeometry(len, fenceH), wire, x, y, fenceH / 2); m.rotation.x = Math.PI / 2; if (side) m.rotation.y = Math.PI / 2;
+    const rail = add(new THREE.CylinderGeometry(0.03, 0.03, len, 10), lam(0xD8D8D2), x, y, fenceH); if (!side) rail.rotation.z = Math.PI / 2;
+  });
+  // pan feeders: red pan with a grey cone rising from its middle
+  const panMat = lam(0xB8322C), coneMat = lam(0x9EA3A6);
+  G.slots.forEach(f => {
+    const pan = add(new THREE.CylinderGeometry(f.r, f.r * 0.88, f.z1 - f.z0, 32), panMat, f.x, f.y, (f.z0 + f.z1) / 2); pan.rotation.x = Math.PI / 2;
+    const feed = add(new THREE.CircleGeometry(f.r * 0.9, 32), lam(0x9C8053), f.x, f.y, f.z1 - 0.02);
+    const cone = add(new THREE.ConeGeometry(f.r * 0.8, f.coneTop - f.z1, 32), coneMat, f.x, f.y, (f.z1 + f.coneTop) / 2); cone.rotation.x = Math.PI / 2;
+  });
+  // drinker line and nipples
+  G.pipes.forEach(q => { const m = add(new THREE.CylinderGeometry(0.04, 0.04, q.x1 - q.x0, 12), lam(0xC9CCCC), (q.x0 + q.x1) / 2, q.y, S.equip.elev); m.rotation.z = Math.PI / 2; });
+  G.nipples.forEach(n => { const m = add(new THREE.ConeGeometry(0.04, 0.12, 8), lam(0xD8302C), n.x, n.y, S.equip.elev - 0.1); m.rotation.x = -Math.PI / 2; });
+  // extrinsic markers: coloured nail heads on the floor
+  const nailMat = lam(0xE8318A), nailR = Math.max(0.01, S.frame.headIn / 24);
+  G.markers.forEach(mk => add(new THREE.CircleGeometry(nailR, 16), nailMat, mk.x, mk.y, 0.006));
+  // every camera body is drawn: seen from inside, a camera's own box faces away and is culled
+  S.cams.forEach(c => add(new THREE.BoxGeometry(0.35, 0.35, 0.5), lam(0xF2F2F2), c.x, c.y, c.z + 0.2));
+  S.objects.forEach(o => vWorld.add(objectMesh(o, true)));
+}
+function setTab(t) {
+  VW.tab = t;
+  $('#tabOverview').setAttribute('aria-selected', String(t === 'overview')); $('#tabView').setAttribute('aria-selected', String(t === 'view'));
+  wrap3.hidden = t !== 'overview'; viewWrap.hidden = t !== 'view';
+  $('#resetView').hidden = t !== 'overview'; $('#viewInfo').hidden = t !== 'view';
+  $('#hint3d').textContent = t === 'overview' ? 'Drag to orbit · right-drag or Shift-drag to pan · scroll to zoom · click a camera to select'
+    : 'Simulated 1920 × 1080 image from the selected camera, with its lens distortion';
+  if (t === 'view' && initView()) renderView();
+  if (t === 'overview') size3D();
+}
+$('#tabOverview').addEventListener('click', () => setTab('overview'));
+$('#tabView').addEventListener('click', () => setTab('view'));
+
+/* --------------------------------------------------------- objects UI */
+$('#objType').innerHTML = Object.entries(OBJ_TYPES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+const OBJ_FIELDS = [['x', 'X', 'ft', -50, 200, 0.05], ['y', 'Y', 'ft', -50, 200, 0.05], ['rot', 'Rotation', '°', -180, 180, 1],
+  ['l', 'Length', 'ft', 0.05, 40, 0.05], ['w', 'Width', 'ft', 0.05, 40, 0.05], ['h', 'Height', 'ft', 0.02, 12, 0.05]];
+$('#objFields').innerHTML = OBJ_FIELDS.map(([k, l, u, a, b, st]) => `<div class="kv"><label for="of-${k}">${l}</label><span class="num"><input type="number" id="of-${k}" min="${a}" max="${b}" step="${st}"><i>${u}</i></span></div>`).join('');
+const selObj = () => S.objects.find(o => o.id === S.selObj) || null;
+OBJ_FIELDS.forEach(([k, , , a, b]) => {
+  const el = $('#of-' + k);
+  el.addEventListener('input', () => { const o = selObj(); if (o && el.value !== '' && isFinite(+el.value)) { o[k] = clamp(+el.value, a, b); schedule(); } });
+  el.addEventListener('change', () => { const o = selObj(); if (o) { el.value = o[k]; schedule(true); } });
+});
+function addObject(type, from) {
+  const d = OBJ_TYPES[type], o = from ? { ...from, x: round(from.x + 1, 2), y: round(from.y - 1, 2) } : { type, x: round(G.L / 2, 2), y: round(G.W / 2, 2), rot: 0, l: d.l, w: d.w, h: d.h };
+  o.id = S.objNext++; S.objects.push(o); S.selObj = o.id; schedule(true);
+}
+$('#addObj').addEventListener('click', () => addObject($('#objType').value));
+$('#dupObj').addEventListener('click', () => { const o = selObj(); if (o) addObject(o.type, o); });
+$('#delObj').addEventListener('click', () => {
+  const i = S.objects.findIndex(o => o.id === S.selObj); if (i < 0) return;
+  S.objects.splice(i, 1); S.selObj = (S.objects[i] || S.objects[i - 1])?.id ?? null; schedule(true);
+});
+$('#objlist').addEventListener('click', e => { const b = e.target.closest('button[data-obj]'); if (b) { S.selObj = +b.dataset.obj; schedule(); } });
+function renderObjects() {
+  const ol = $('#objlist');
+  ol.innerHTML = S.objects.length ? S.objects.map(o => `<li><button type="button" data-obj="${o.id}" class="${o.id === S.selObj ? 'sel' : ''}">
+    <span class="id obj">${o.id}</span><span class="pose"><span class="nm">${OBJ_TYPES[o.type].label}</span>${o.x.toFixed(1)}, ${o.y.toFixed(1)} · ${o.rot}°</span>
+    <span class="area">${fmtFt(o.l)} × ${fmtFt(o.w)}</span></button></li>`).join('') : '<li class="empty">No objects. Pick a type and add one.</li>';
+  const o = selObj(); $('#objEditor').hidden = !o; if (!o) return;
+  $('#objTitle').textContent = objLabel(o); $('#objInfo').textContent = `${fmtFt(o.h)} tall`;
+  OBJ_FIELDS.forEach(([k]) => { const el = $('#of-' + k); if (document.activeElement !== el) el.value = o[k]; });
+}
+
+/* --------------------------------------------------------------- update */
+let pending = false, saveT = null, wantSave = false;
+function schedule(save) {
+  if (save) wantSave = true;
+  if (pending) return; pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    compute(); paintCoverage(); drawPlan(); build3D();
+    renderStats(); renderList(); renderEditor(); renderDerived(); renderObjects();
+    SIM.dirty = true; renderView(); requestGrid();
+    $('#json').value = JSON.stringify(exportObj(), null, 2);
+    if (wantSave) { wantSave = false; clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 300); }
+  });
+}
+function retheme() { readTokens(); renderLegend(); labelCache.forEach(t => t.dispose()); labelCache.clear(); schedule(); }
+
+readTokens(); renderLegend(); syncSettings();
+G = geom(); init3D();
+new ResizeObserver(() => { sizePlan(); size3D(); if (R) { drawPlan(); } }).observe($('#planWrap'));
+new ResizeObserver(() => size3D()).observe(wrap3);
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { labelCache.clear(); schedule(); });
+sizePlan(); schedule(true);
+})();
+</script></body></html>
