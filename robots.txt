@@ -1,4 +1,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://thinhphanuark.github.io/sitemap.xml
+Sitemap: https://ptdthinh.github.io/sitemap.xml
