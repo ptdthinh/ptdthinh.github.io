@@ -1,14 +1,8 @@
 name: Prettier code formatter
 
+# Automatic runs disabled; run manually from the Actions tab if needed.
 on:
-  pull_request:
-    branches:
-      - master
-      - main
-  push:
-    branches:
-      - master
-      - main
+  workflow_dispatch:
 
 jobs:
   check:

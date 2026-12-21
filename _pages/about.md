@@ -24,6 +24,7 @@ latest_posts:
 ---
 
 <style>
+  .post h2 { margin-top: 3rem; margin-bottom: 1rem; }
   .post-header .post-title { text-align: center; }
   h2 > a[href$="/publications/"] { text-transform: capitalize; }
 </style>

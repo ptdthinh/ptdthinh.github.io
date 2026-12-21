@@ -8,12 +8,13 @@ related_publications: false
 ---
 
 <style>
+  .post h2 { margin-top: 3rem; margin-bottom: 1rem; }
   .note-box { border-left: 4px solid var(--global-theme-color); background: var(--global-code-bg-color); padding: 0.8rem 1rem; border-radius: 0.25rem; margin-bottom: 1.5rem; font-size: 0.95rem; }
   .flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem; margin: 1rem 0 0.5rem; }
   .flow .step { border: 1px solid var(--global-divider-color); border-radius: 0.5rem; padding: 0.5rem 0.8rem; text-align: center; font-size: 0.9rem; min-width: 8.5rem; }
   .flow .step b { display: block; font-size: 0.95rem; }
   .flow .arrow { color: var(--global-theme-color); font-size: 1.2rem; }
-  .video-wrap { position: relative; width: 100%; padding-top: 56.25%; border-radius: 0.5rem; overflow: hidden; }
+  .video-wrap { position: relative; width: 100%; padding-top: 56.25%; border-radius: 0.5rem; overflow: hidden; margin-bottom: 1.5rem; }
   .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .video-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   @media (max-width: 576px) { .video-pair { grid-template-columns: 1fr; } }
@@ -29,7 +30,7 @@ related_publications: false
 
 ## Overview
 
-A contact-free, fully vision-based system that runs continuously in a dense pen and follows every bird across many synchronized cameras. The tracks are turned into behavior statistics for each individual bird to support breeding decisions. In the real deployment, the system monitors 400+ birds.
+A contact-free, fully vision-based system that runs continuously in a dense pen, with nearly 1 sq ft per bird, and follows every bird across many synchronized cameras. The tracks are turned into behavior statistics for each individual bird to support breeding decisions. In the real deployment, the system monitors 400+ birds.
 
 <div class="flow">
   <div class="step"><b>Capture</b>synchronized multi-camera video</div>
@@ -41,7 +42,7 @@ A contact-free, fully vision-based system that runs continuously in a dense pen 
   <div class="step"><b>Behavior analysis</b>statistics per bird</div>
 </div>
 
-## Camera setup: plan before building
+## Camera Setup: plan before building
 
 After obtaining each camera's intrinsic parameters, we simulate camera poses to plan coverage before the real installation. The simulator uses the calibrated lens model to show what each camera sees, how much of the floor is covered by several cameras at once, and where blind spots remain. The example below recreates the 6-camera pen from our <a href="#preliminary-studies">BroilerTrack</a> study.
 
@@ -55,7 +56,7 @@ After obtaining each camera's intrinsic parameters, we simulate camera poses to 
 
 <div class="caption">Best viewed on a desktop. Drag cameras in the plan, orbit the 3D view, and open any camera's simulated image.</div>
 
-## Intrinsic calibration
+## Intrinsic Calibration
 
 Each camera is calibrated with an AprilTag board, moved through many poses automatically by a robot arm. The board's dense corner points give many more reference points than a chessboard, which matters for modeling the strong distortion of wide-angle lenses. Extrinsic calibration is done on site and is not shown.
 
@@ -63,7 +64,7 @@ Each camera is calibrated with an AprilTag board, moved through many poses autom
   <iframe src="https://www.youtube-nocookie.com/embed/kPvnCb0IEFI" title="Intrinsic camera calibration" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
 </div>
 
-## Data and annotation
+## Data & Annotation
 
 Multi-camera tracking data needs a box and a consistent ID for every bird in every frame, which is far too slow to label by hand. I built **TrackMe** on top of the LabelMe image annotator, adding tracking capability and semi-automatic labeling.
 
@@ -90,7 +91,7 @@ Multi-camera tracking data needs a box and a consistent ID for every bird in eve
 
 In our data pipeline, one portion of the video is labeled by hand, a detector trained on it predicts boxes for the rest, and annotators only correct them. Boxes are amodal: a partly hidden bird is still boxed in full.
 
-## Preliminary studies
+## Preliminary Studies
 
 Both studies use our Multi-View Broiler dataset: 6 synchronized cameras (2 top-view, 4 side-view) around 4 ft &times; 6 ft pens, placed so every spot is seen by at least four cameras. BroilerTrack covers a 3-bird and a 10-bird pen; DeepBroilerTrack uses the 10-bird pen.
 
@@ -124,7 +125,7 @@ Both studies use our Multi-View Broiler dataset: 6 synchronized cameras (2 top-v
 
 These pilots established the capture, calibration and annotation pipeline used for the full setting.
 
-## Tracking results
+## Multi-view Tracking
 
 <div class="video-pair">
   <div>
@@ -140,3 +141,11 @@ These pilots established the capture, calibration and annotation pipeline used f
   <div class="caption">Tracking in the camera views, with the same ID for each bird in every view.</div>
   </div>
 </div>
+
+## Behavior Monitoring
+
+<div class="video-wrap z-depth-1">
+  <iframe src="https://www.youtube-nocookie.com/embed/d1GjD9iSyWk" title="Poultry behavior monitoring visualization" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+</div>
+
+<div class="caption">Behavior recognition shown across multiple camera views.</div>

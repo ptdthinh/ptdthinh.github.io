@@ -8,8 +8,9 @@ related_publications: false
 ---
 
 <style>
+  .post h2 { margin-top: 3rem; margin-bottom: 1rem; }
   .mvdgc-figure { max-width: 560px; margin: 0 auto; }
-  .video-wrap { position: relative; width: 100%; padding-top: 56.25%; border-radius: 0.5rem; overflow: hidden; }
+  .video-wrap { position: relative; width: 100%; padding-top: 56.25%; border-radius: 0.5rem; overflow: hidden; margin-bottom: 1.5rem; }
   .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .mvdgc-table { width: 100%; text-align: center; font-size: 0.95rem; }
   .mvdgc-table th, .mvdgc-table td { padding: 0.35rem 0.5rem; }
