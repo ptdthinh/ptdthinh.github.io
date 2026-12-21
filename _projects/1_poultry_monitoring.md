@@ -16,6 +16,8 @@ related_publications: false
   .flow .arrow { color: var(--global-theme-color); font-size: 1.2rem; }
   .video-wrap { position: relative; width: 100%; padding-top: 56.25%; border-radius: 0.5rem; overflow: hidden; margin-bottom: 1.5rem; }
   .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .figure-pair { display: grid; grid-template-columns: 1.648fr 1.333fr; gap: 1rem; align-items: start; }
+  @media (max-width: 576px) { .figure-pair { grid-template-columns: 1fr; } }
   .video-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   @media (max-width: 576px) { .video-pair { grid-template-columns: 1fr; } }
   .narrow-figure { max-width: 640px; margin: 0 auto; }
@@ -32,7 +34,7 @@ related_publications: false
 
 A contact-free, fully vision-based system that runs continuously in a dense pen, with nearly 1 sq ft per bird, and follows every bird across many synchronized cameras. The tracks are turned into behavior statistics for each individual bird to support breeding decisions. In the real deployment, the system monitors 400+ birds.
 
-I designed and built every part of the system shown on this page myself: the camera planning, calibration, annotation tool, data pipeline, multi-view tracking and behavior analysis.
+I lead this project and am responsible for all of its work, from the hardware and software setup to the deep learning methods and pipelines, through to the project transfer and real deployment.
 
 <div class="flow">
   <div class="step"><b>Capture</b>synchronized multi-camera video</div>
@@ -56,8 +58,15 @@ Before planning the setup, I calibrate each camera's intrinsic parameters with a
 
 With the intrinsic parameters in hand, I simulate camera poses to plan coverage before the real installation. The simulator uses the calibrated lens model to show what each camera sees, how much of the floor is covered by several cameras at once, and where blind spots remain. The example below recreates the 6-camera pen from my <a href="#preliminary-studies">BroilerTrack</a> study.
 
-<div class="narrow-figure">
+<div class="figure-pair">
+  <div>
 {% include figure.liquid loading="eager" path="assets/img/projects/broilertrack_planner.png" title="Camera setup simulation" class="img-fluid rounded z-depth-1" zoomable=true %}
+    <div class="caption">Simulated camera setup.</div>
+  </div>
+  <div>
+{% include figure.liquid loading="eager" path="assets/img/projects/pilot_setup.jpg" title="Real pilot setup" class="img-fluid rounded z-depth-1" zoomable=true %}
+    <div class="caption">The real pilot setup.</div>
+  </div>
 </div>
 
 <p class="text-center">

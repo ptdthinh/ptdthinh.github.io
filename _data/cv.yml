@@ -82,5 +82,5 @@ cv:
         awarder: Department of EECS, University of Arkansas
 
     Service:
-      - name: Reviewer
-        summary: "CVPR, ICLR, AAAI, ACCV"
+      - label: Reviewer
+        details: "CVPR, ICLR, AAAI, ACCV"
