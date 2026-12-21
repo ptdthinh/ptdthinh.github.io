@@ -25,12 +25,14 @@ related_publications: false
 
 <div class="note-box">
   This is an ongoing industry collaboration. Due to confidentiality and biosecurity, method details and the real installation are not shown.
-  <a href="#preliminary-studies">BroilerTrack and DeepBroilerTrack</a> are our preliminary studies in preparation for the full setting.
+  <a href="#preliminary-studies">BroilerTrack and DeepBroilerTrack</a> are my preliminary studies in preparation for the full setting.
 </div>
 
 ## Overview
 
 A contact-free, fully vision-based system that runs continuously in a dense pen, with nearly 1 sq ft per bird, and follows every bird across many synchronized cameras. The tracks are turned into behavior statistics for each individual bird to support breeding decisions. In the real deployment, the system monitors 400+ birds.
+
+I designed and built every part of the system shown on this page myself: the camera planning, calibration, annotation tool, data pipeline, multi-view tracking and behavior analysis.
 
 <div class="flow">
   <div class="step"><b>Capture</b>synchronized multi-camera video</div>
@@ -42,9 +44,17 @@ A contact-free, fully vision-based system that runs continuously in a dense pen,
   <div class="step"><b>Behavior analysis</b>statistics per bird</div>
 </div>
 
+## Intrinsic Calibration
+
+Before planning the setup, I calibrate each camera's intrinsic parameters with an AprilTag board, moved through many poses automatically by a robot arm. The board's dense corner points give many more reference points than a chessboard, which matters for modeling the strong distortion of wide-angle lenses. Extrinsic calibration is done on site and is not shown.
+
+<div class="video-wrap z-depth-1">
+  <iframe src="https://www.youtube-nocookie.com/embed/kPvnCb0IEFI" title="Intrinsic camera calibration" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+</div>
+
 ## Camera Setup: plan before building
 
-After obtaining each camera's intrinsic parameters, we simulate camera poses to plan coverage before the real installation. The simulator uses the calibrated lens model to show what each camera sees, how much of the floor is covered by several cameras at once, and where blind spots remain. The example below recreates the 6-camera pen from our <a href="#preliminary-studies">BroilerTrack</a> study.
+With the intrinsic parameters in hand, I simulate camera poses to plan coverage before the real installation. The simulator uses the calibrated lens model to show what each camera sees, how much of the floor is covered by several cameras at once, and where blind spots remain. The example below recreates the 6-camera pen from my <a href="#preliminary-studies">BroilerTrack</a> study.
 
 <div class="narrow-figure">
 {% include figure.liquid loading="eager" path="assets/img/projects/broilertrack_planner.png" title="Camera setup simulation" class="img-fluid rounded z-depth-1" zoomable=true %}
@@ -55,14 +65,6 @@ After obtaining each camera's intrinsic parameters, we simulate camera poses to 
 </p>
 
 <div class="caption">Best viewed on a desktop. Drag cameras in the plan, orbit the 3D view, and open any camera's simulated image.</div>
-
-## Intrinsic Calibration
-
-Each camera is calibrated with an AprilTag board, moved through many poses automatically by a robot arm. The board's dense corner points give many more reference points than a chessboard, which matters for modeling the strong distortion of wide-angle lenses. Extrinsic calibration is done on site and is not shown.
-
-<div class="video-wrap z-depth-1">
-  <iframe src="https://www.youtube-nocookie.com/embed/kPvnCb0IEFI" title="Intrinsic camera calibration" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
-</div>
 
 ## Data & Annotation
 
@@ -89,11 +91,11 @@ Multi-camera tracking data needs a box and a consistent ID for every bird in eve
 - **Automatic ID association.** A detector finds the boxes and a tracker links them over time, either from scratch or starting from the IDs in the current frame.
 - **Correct, then propagate.** After fixing an ID error, tracking restarts from the corrected frame and carries the fix forward, while earlier frames stay untouched.
 
-In our data pipeline, one portion of the video is labeled by hand, a detector trained on it predicts boxes for the rest, and annotators only correct them. Boxes are amodal: a partly hidden bird is still boxed in full.
+In my data pipeline, one portion of the video is labeled by hand, a detector trained on it predicts boxes for the rest, and annotators only correct them. Boxes are amodal: a partly hidden bird is still boxed in full.
 
 ## Preliminary Studies
 
-Both studies use our Multi-View Broiler dataset: 6 synchronized cameras (2 top-view, 4 side-view) around 4 ft &times; 6 ft pens, placed so every spot is seen by at least four cameras. BroilerTrack covers a 3-bird and a 10-bird pen; DeepBroilerTrack uses the 10-bird pen.
+Both studies use my Multi-View Broiler dataset: 6 synchronized cameras (2 top-view, 4 side-view) around 4 ft &times; 6 ft pens, placed so every spot is seen by at least four cameras. BroilerTrack covers a 3-bird and a 10-bird pen; DeepBroilerTrack uses the 10-bird pen.
 
 <table class="pilot-table table table-sm">
   <thead>
