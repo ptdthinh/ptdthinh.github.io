@@ -15,6 +15,8 @@ nav_order: 2
 
 </div>
 
-<div id="visitor-map" class="text-center" style="max-width: 260px; margin: 3rem auto 0;">
-  <script type="text/javascript" id="mapmyvisitors" src="https://mapmyvisitors.com/map.js?d=q2JKuemQQx_9jOMIDP4Ja_WDNKmd4FVFMFDA9P7LcTY&cl=ffffff&w=a"></script>
+<div id="visitor-map" class="text-center" style="margin: 3rem auto 0;">
+  <a href="https://mapmyvisitors.com/" target="_blank" rel="noopener" title="Visitor map">
+    <img src="https://mapmyvisitors.com/map.png?d=q2JKuemQQx_9jOMIDP4Ja_WDNKmd4FVFMFDA9P7LcTY&cl=ffffff" alt="Visitor map" width="180" height="112" loading="lazy" style="border-radius: 0.25rem;">
+  </a>
 </div>
